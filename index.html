@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quest Wallet</title>
+<meta name="theme-color" content="#f4f3ef">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quest Wallet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preload" href="app.js?v=20261127a" as="script">
+<style>:root{color-scheme:light;--page:#f4f3ef;--surface:#fcfcfb;--surface-2:#f0efea;--surface-3:#e8e7e1;--ink:#0b0b0b;--ink-2:#52514e;--muted:#898781;--grid:#e1e0d9;--axis:#c3c2b7;--border:rgba(11,11,11,.1);--shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05);--accent:#2a78d6;--accent-ink:#1c5cab;--accent-soft:#e3eefc;--on-accent:#ffffff;--prev:#b4b2a9;--good:#0ca30c;--good-text:#006300;--good-soft:#e4f4e4;--warning:#fab219;--warning-soft:#fdf1d6;--serious:#ec835a;--serious-soft:#fbe6dc;--critical:#d03b3b;--critical-soft:#f8dddd;--bad-text:#b42828;--xp:#eda100;--flame:#eb6834;--ice:#3987e5;--seq0:#e8e7e1;--seq1:#b7d3f6;--seq2:#86b6ef;--seq3:#5598e7;--seq4:#2a78d6;--seq5:#1c5cab;--radius:18px;--radius-s:12px;--font:"Anuphan",system-ui,-apple-system,"Segoe UI","Noto Sans Thai",sans-serif}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--surface-2:#232321;--surface-3:#2c2c2a;--ink:#ffffff;--ink-2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.1);--shadow:none;--accent:#3987e5;--accent-ink:#86b6ef;--accent-soft:#16294a;--on-accent:#ffffff;--prev:#6b6a64;--good-text:#0ca30c;--good-soft:#12301a;--warning-soft:#3a2e10;--serious-soft:#3a2117;--critical-soft:#3a1717;--bad-text:#ef7b7b;--seq0:#2c2c2a;--seq1:#184f95;--seq2:#256abf;--seq3:#3987e5;--seq4:#6da7ec;--seq5:#9ec5f4}}:root[data-theme=dark]{color-scheme:dark;--page:#0d0d0d;--surface:#1a1a19;--surface-2:#232321;--surface-3:#2c2c2a;--ink:#ffffff;--ink-2:#c3c2b7;--muted:#898781;--grid:#2c2c2a;--axis:#383835;--border:rgba(255,255,255,.1);--shadow:none;--accent:#3987e5;--accent-ink:#86b6ef;--accent-soft:#16294a;--on-accent:#ffffff;--prev:#6b6a64;--good-text:#0ca30c;--good-soft:#12301a;--warning-soft:#3a2e10;--serious-soft:#3a2117;--critical-soft:#3a1717;--bad-text:#ef7b7b;--seq0:#2c2c2a;--seq1:#184f95;--seq2:#256abf;--seq3:#3987e5;--seq4:#6da7ec;--seq5:#9ec5f4}*{box-sizing:border-box}html,body{margin:0;padding:0}body{background:var(--page);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}a{color:var(--accent-ink)}.muted{color:var(--muted)}.ink2{color:var(--ink-2)}.sm{font-size:13px}.xs{font-size:12px}.b{font-weight:600}.num{font-variant-numeric:tabular-nums}.good{color:var(--good-text)}.bad{color:var(--bad-text)}.hide{display:none!important}.row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app{max-width:720px;margin:0 auto;min-height:100vh;padding:0 16px calc(160px + env(safe-area-inset-bottom))}.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:12px 0 10px;background:var(--page)}.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;margin-right:auto;white-space:nowrap;min-width:0}@media(max-width:430px){.brand .bt{display:none}}.brand .logo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#fff;font-size:17px}.lvchip{display:flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:4px 10px 4px 6px;font-size:13px;font-weight:600}.lvchip .lvn{background:var(--xp);color:#1d1600;border-radius:999px;padding:0 7px;font-size:12px}.xpbar{display:block;width:46px;height:6px;border-radius:9px;background:var(--surface-3);overflow:hidden}.xpbar b{display:block;height:100%;background:var(--xp);border-radius:9px}.iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;font-size:18px;padding:0}.banner{border-radius:var(--radius-s);padding:10px 12px;margin:4px 0 10px;font-size:13px;display:flex;gap:8px;align-items:center}.banner.demo{background:var(--warning-soft)}.banner.err{background:var(--critical-soft)}.banner button{margin-left:auto}nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end}nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--muted);padding:4px 0}nav.tabs button .ic{font-size:19px;line-height:1.2;filter:grayscale(1);opacity:.7;padding:2px 14px;border-radius:999px;transition:background .15s}nav.tabs button.on{color:var(--ink);font-weight:600}nav.tabs button.on .ic{filter:none;opacity:1;background:var(--accent-soft)}.fabf{position:fixed;right:max(16px,calc((100vw - 720px)/2 + 16px));bottom:calc(80px + env(safe-area-inset-bottom));z-index:35;width:58px;height:58px;border-radius:20px;background:var(--accent);color:#fff;font-size:30px;line-height:1;border:0;box-shadow:0 8px 22px #2a78d66b;display:grid;place-items:center}.fabf:active{transform:scale(.94)}.syncchip{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:1px solid var(--border);background:var(--surface);padding:0;color:var(--muted);flex:none}.syncchip.ok{color:var(--good-text)}.syncchip.err{color:#fff;background:var(--critical);border-color:var(--critical)}.syncchip.slow{color:#8a5a00;background:#fff4d6;border-color:#f0c96b;width:auto;padding:0 8px;border-radius:14px;font-size:12px;gap:4px;display:inline-flex;align-items:center}.spin.s{width:14px;height:14px;border-width:2px;margin:0}.calhead{display:flex;align-items:center;gap:8px;margin:4px 0 10px}.calsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}.calsum>div{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:1px;min-width:0}.calsum span{font-size:11px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calsum b{font-size:15px;white-space:nowrap}.calsum .delta{font-size:10.5px}.calcard{padding:10px 8px}.calgrid2{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.calgrid2 .ch{text-align:center;font-size:11.5px;color:var(--muted);font-weight:600;padding-bottom:2px}.cc{position:relative;border:0;border-radius:12px;min-height:60px;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface-2);color:var(--ink);min-width:0}.cc.empty{background:transparent}.cc .cn{font-size:13.5px;font-weight:700;line-height:1.2}.cc.we .cn{color:var(--ink-2)}.cc.hol .cn{color:var(--bad-text)}.cc .ca{font-size:10.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;min-height:13px;line-height:13px;font-weight:600}.cc .ca.z{color:var(--muted)}.cc .cdots{display:flex;gap:2px;min-height:6px}.cc .cdots i{width:5px;height:5px;border-radius:50%}.cdots i.d{background:var(--good)}.cdots i.h{background:var(--warning)}.cdots i.m{box-shadow:inset 0 0 0 1.3px var(--critical)}.cdots i.p{box-shadow:inset 0 0 0 1.3px var(--muted)}.cc .cm{position:absolute;top:2px;right:2px;font-size:9px;line-height:1}.cc .cover{position:absolute;left:8px;right:8px;bottom:2px;height:3px;border-radius:2px;background:var(--critical)}.cc.h1,.hl.h1{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.cc.h2,.hl.h2{background:color-mix(in srgb,var(--accent) 24%,var(--surface))}.cc.h3,.hl.h3{background:color-mix(in srgb,var(--accent) 38%,var(--surface))}.cc.h4,.hl.h4{background:color-mix(in srgb,var(--accent) 56%,var(--surface))}.cc.h5,.hl.h5{background:color-mix(in srgb,var(--accent) 78%,var(--surface))}.cc.h4 .cn,.cc.h5 .cn,.cc.h4 .ca,.cc.h5 .ca{color:#fff}.cc.fut{opacity:.5}.cc.today{box-shadow:inset 0 0 0 2px var(--ink)}.cc.sel{outline:2.5px solid var(--accent);outline-offset:1.5px;z-index:1}.hl{width:12px;height:12px;border-radius:4px;display:inline-block}.hl.cover-key{height:3px;background:var(--critical);vertical-align:middle}.dayp h3{font-size:14px}.datechip{width:44px;height:46px;border-radius:12px;background:var(--accent-soft);color:var(--accent-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;line-height:1.1}.datechip b{font-size:17px}.datechip small{font-size:10.5px}.li:disabled{opacity:.6}#pin{position:fixed;inset:0;z-index:90;background:var(--page);display:grid;place-items:center;padding:24px}.pinbox{text-align:center;max-width:320px;width:100%}.pinbox h2{margin:6px 0 4px}.logo.big{width:64px;height:64px;font-size:34px;border-radius:20px;margin:0 auto;display:grid;place-items:center;background:var(--accent);color:#fff}.pindots{display:flex;gap:14px;justify-content:center;margin:20px 0}.pindots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--axis)}.pindots i.on{background:var(--accent);border-color:var(--accent)}.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.pinpad button{height:62px;border-radius:18px;border:1px solid var(--border);background:var(--surface);font-size:24px;font-weight:600}.pinpad button:active{background:var(--accent-soft)}.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:12px}.card.flat{box-shadow:none}h2.sec{font-size:16px;margin:20px 2px 8px;display:flex;align-items:center;gap:8px}h2.sec .more{margin-left:auto;font-size:13px;font-weight:500}h3{font-size:15px;margin:0 0 6px}.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;background:var(--surface);border:1px solid var(--border);white-space:nowrap}.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600;background:var(--surface-2);color:var(--ink-2)}.btn{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:9px 14px;font-weight:600;font-size:14px}.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.btn.ghost{background:transparent}.btn.danger{color:var(--bad-text)}.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.block{width:100%;justify-content:center;display:flex;align-items:center;gap:6px}.link{border:0;background:none;color:var(--accent-ink);padding:0;font-size:13px;font-weight:600}.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chip{flex:none;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;white-space:nowrap}.chip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface-2);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}.seg button{border:0;background:none;border-radius:9px;padding:7px 4px;font-size:clamp(12px,3.4vw,13.5px);font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0000001f}.empty{text-align:center;color:var(--muted);padding:18px 8px;font-size:14px}.empty .big{font-size:32px;display:block;margin-bottom:4px}.pbar{height:8px;border-radius:9px;background:var(--surface-3);overflow:hidden;position:relative}.pbar>b{display:block;height:100%;border-radius:9px;background:var(--accent)}.pbar>i{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-2);border-radius:2px}.pbar.warn>b{background:var(--warning)}.pbar.over>b{background:var(--critical)}.pbar.ok>b{background:var(--good)}.hello{padding:4px 2px 6px}.hello .hi{font-size:20px;font-weight:700}.hello .pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.alerts{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px}.alert{display:flex;gap:10px;align-items:flex-start;border-radius:14px;padding:10px 12px;border:1px solid var(--border);background:var(--surface);text-align:left;width:100%}.alert .ai{font-size:20px;line-height:1.2}.alert .at{font-weight:600;font-size:14px}.alert .as{font-size:12.5px;color:var(--ink-2)}.alert .lvl{margin-left:auto;flex:none;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:center}.alert.warn{border-left:5px solid var(--warning)}.alert.warn .lvl{background:var(--warning-soft)}.alert.today{border-left:5px solid var(--accent)}.alert.today .lvl{background:var(--accent-soft)}.alert.late{border-left:5px solid var(--serious)}.alert.late .lvl{background:var(--serious-soft)}.alert.urgent{border-left:5px solid var(--critical)}.alert.urgent .lvl{background:var(--critical-soft)}.alert.abandoned{border-left:5px solid var(--critical);background:var(--critical-soft)}.alert.abandoned .lvl{background:var(--critical);color:#fff}.hero{background:linear-gradient(135deg,var(--accent-soft) 0%,var(--surface) 65%)}.hero .lbl{font-size:13px;color:var(--ink-2)}.hero .big{font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-.5px}.hero .sub{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px}.delta{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:600;white-space:nowrap}.delta.good{color:var(--good-text)}.delta.bad{color:var(--bad-text)}.delta.flat{color:var(--muted)}.rings{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ringcard{display:flex;align-items:center;gap:10px;padding:12px}.ring{flex:none}.ring .trk{stroke:var(--accent-soft)}.ring .fil{stroke:var(--accent)}.ring.warn .trk{stroke:var(--warning-soft)}.ring.warn .fil{stroke:var(--warning)}.ring.over .trk{stroke:var(--critical-soft)}.ring.over .fil{stroke:var(--critical)}.ring text{fill:var(--ink);font-family:var(--font);font-weight:700}.habit .htop{display:flex;align-items:center;gap:10px}.hico{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:20px;flex:none}.hstreak{margin-left:auto;display:flex;gap:4px;flex:none}.bigbtn{width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;background:var(--accent);color:#fff;display:flex;justify-content:center;gap:8px;align-items:center}.bigbtn .t{font-weight:500;opacity:.9}.hdone{margin-top:10px;border-radius:12px;padding:10px 12px;background:var(--good-soft);font-weight:600}.hdone.late{background:var(--serious-soft)}.hrow{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.qadd{border:1px solid var(--border);background:var(--surface-2);border-radius:10px;padding:7px 12px;font-weight:600;font-size:13.5px}.timer{font-variant-numeric:tabular-nums}.list{display:flex;flex-direction:column}.li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--grid);background:none;border-left:0;border-right:0;border-top:0;text-align:left;width:100%}.li:last-child{border-bottom:0}.li .ic{width:36px;height:36px;border-radius:11px;background:var(--surface-2);display:grid;place-items:center;font-size:18px;flex:none}.li .t{font-weight:600;font-size:14.5px}.li .s{font-size:12.5px;color:var(--muted)}.li .amt{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.amt.inc{color:var(--good-text)}.amt.tr{color:var(--ink-2)}.dayhead{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding:12px 2px 2px;font-weight:600}.wallets{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.wallets::-webkit-scrollbar{display:none}.wcard{flex:none;min-width:132px;border-radius:14px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);text-align:left}.wcard .wn{font-size:12.5px;color:var(--ink-2)}.wcard .wb{font-weight:700;font-size:16px}.mission .mtop{display:flex;gap:10px;align-items:center}.mission .mtype{font-size:11.5px;font-weight:700;color:var(--ink-2)}.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.mstat{background:var(--surface-2);border-radius:12px;padding:8px 10px}.mstat .k{font-size:11.5px;color:var(--ink-2)}.mstat .v{font-weight:700;font-size:15px}.minibars{display:flex;gap:2px;align-items:flex-end;height:34px;margin-top:10px}.minibars i{flex:1;max-width:14px;border-radius:3px 3px 0 0;background:var(--accent);min-height:2px}.minibars i.over{background:var(--critical)}.minibars i.cur{opacity:.55}.minibars i.na{background:var(--surface-3)}.state{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}.state.active{background:var(--accent-soft);color:var(--accent-ink)}.state.done,.state.achieved{background:var(--good-soft);color:var(--good-text)}.state.failed{background:var(--critical-soft);color:var(--bad-text)}.state.cancelled{background:var(--surface-3);color:var(--ink-2)}.cmp{margin-top:10px;font-size:12.5px;color:var(--ink-2);border-top:1px dashed var(--grid);padding-top:8px}.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:3px;margin-top:10px;overflow-x:auto}.heat i{width:12px;height:12px;border-radius:3px;background:var(--seq0)}.heat i.v1{background:var(--seq1)}.heat i.v2{background:var(--seq2)}.heat i.v3{background:var(--seq3)}.heat i.v4{background:var(--seq4)}.heat i.v5{background:var(--seq5)}.heat i.ns{background:transparent;border:1px dashed var(--grid)}.heat i.skip{background:repeating-linear-gradient(45deg,var(--surface-3),var(--surface-3) 2px,transparent 2px,transparent 4px)}.heat i.frz{outline:2px solid var(--ice);outline-offset:-2px}.heat i.fut{background:transparent}.heat i.today{box-shadow:0 0 0 2px var(--ink) inset}.heatlegend{display:flex;gap:4px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:6px;flex-wrap:wrap}.heatlegend i{width:10px;height:10px;border-radius:3px;display:inline-block}.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}.calgrid .h{color:var(--muted);font-weight:600}.calgrid .c{border-radius:9px;padding:6px 0;background:var(--surface-2);min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:0}.calgrid .c.ns{background:transparent;color:var(--muted)}.calgrid .c.done{background:var(--seq4);color:#fff}.calgrid .c.late,.calgrid .c.partial{background:var(--seq2);color:#fff}.calgrid .c.miss{background:var(--critical-soft)}.calgrid .c.skip{background:var(--surface-3)}.calgrid .c.frz{outline:2px solid var(--ice);outline-offset:-2px}.calgrid .c.today{box-shadow:0 0 0 2px var(--ink) inset}.calgrid .c small{font-size:10px;opacity:.9}.periodnav{display:flex;align-items:center;gap:8px;margin-bottom:6px}.periodnav .lbl{flex:1;text-align:center;font-weight:700}.periodnav button{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);font-size:18px}.story{font-size:14.5px;line-height:1.7}.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:560px){.kpis{grid-template-columns:repeat(3,1fr)}}.kpi{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px}.kpi .k{font-size:12.5px;color:var(--ink-2)}.kpi .v{font-size:22px;font-weight:700;margin:2px 0}.hbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--grid);align-items:center}.hbar:last-child{border-bottom:0}.hbar .n{font-size:14px;font-weight:600}.hbar .a{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.hbar .track{height:10px;border-radius:0 4px 4px 0;background:transparent;grid-column:1/2;position:relative}.hbar .track b{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0;max-width:100%}.hbar .track i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-2);border-radius:1px}.hbar .d{text-align:right}.chart{position:relative;margin-top:6px}.chart svg{display:block;width:100%;height:auto;overflow:visible}.chart .grid line{stroke:var(--grid);stroke-width:1}.chart .axis text{fill:var(--muted);font-size:11px;font-family:var(--font)}.chart .s-cur{stroke:var(--accent);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}.chart .s-prev{stroke:var(--prev);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}.chart .a-cur{fill:var(--accent);opacity:.1}.chart .dot-cur{fill:var(--accent);stroke:var(--surface);stroke-width:2}.chart .dot-prev{fill:var(--prev);stroke:var(--surface);stroke-width:2}.chart .xh{stroke:var(--axis);stroke-width:1}.chart .bar{fill:var(--accent)}.chart .bar.prev{fill:var(--prev)}.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:10px;padding:6px 9px;font-size:12px;white-space:nowrap;transform:translate(-50%,-110%);top:0;z-index:5;line-height:1.45}.legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink-2);margin-top:4px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:6px 4px;border-bottom:1px solid var(--grid)}.tbl td{padding:8px 4px;border-bottom:1px solid var(--grid);font-variant-numeric:tabular-nums}.tbl td.r,.tbl th.r{text-align:right}.tbl tr:last-child td{border-bottom:0}.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.badge{border-radius:14px;padding:10px 6px;text-align:center;background:var(--surface-2);font-size:12px}.badge .bi{font-size:26px;display:block}.badge.off{opacity:.4;filter:grayscale(1)}.backdrop{position:fixed;inset:0;background:#0006;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}.backdrop.on{opacity:1;pointer-events:auto}.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:92vh;overflow:auto;background:var(--surface);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .25s ease;padding:8px 16px calc(20px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}.sheet.on{transform:none}.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--surface-3);margin:4px auto 10px}.sheet h2{font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:8px}.sheet h2 .x{margin-left:auto}.f{display:flex;flex-direction:column;gap:12px}.fl{display:flex;flex-direction:column;gap:5px}.fl>span{font-size:12.5px;font-weight:600;color:var(--ink-2)}.fl small{color:var(--muted);font-size:12px}.in,select.in,textarea.in{width:100%;border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:10px 12px;font-size:15px;outline:none}.in:focus{border-color:var(--accent);background:var(--surface)}.amtin{font-size:34px;font-weight:700;text-align:center;padding:8px;border-radius:14px}.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.typeseg button.on.exp{background:var(--critical-soft);color:var(--bad-text)}.typeseg button.on.inc{background:var(--good-soft);color:var(--good-text)}.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.cbtn{border:1px solid var(--border);background:var(--surface-2);border-radius:12px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;line-height:1.25;min-height:62px;text-align:center}.cbtn .e{font-size:20px}.cbtn.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}.checks{display:flex;flex-wrap:wrap;gap:6px}.checks label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--border);border-radius:999px;padding:5px 10px;font-size:13px;background:var(--surface-2)}.checks input{accent-color:var(--accent)}.note{border-radius:12px;padding:10px 12px;font-size:13px;background:var(--surface-2)}.note.warn{background:var(--warning-soft)}.note.bad{background:var(--critical-soft)}.note.ok{background:var(--good-soft)}.factions{display:flex;gap:8px;margin-top:4px}.factions .btn{flex:1}.types{display:grid;grid-template-columns:1fr 1fr;gap:8px}.typecard{border:1px solid var(--border);background:var(--surface-2);border-radius:14px;padding:12px;text-align:left}.typecard b{display:block;font-size:14.5px}.typecard span{font-size:12.5px;color:var(--ink-2)}.preset{display:block;width:100%;text-align:left;border:1px dashed var(--axis);background:none;border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:13.5px}#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:480px}.toast{background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px #0003;animation:tin .2s ease;pointer-events:auto}.toast.err{background:var(--critical);color:#fff}.toast.xp{background:var(--xp);color:#1d1600;font-weight:700}.toast.undo{display:flex;align-items:center;gap:12px}.toast.undo button{margin-left:auto;border:0;border-radius:9px;padding:5px 10px;font-weight:700;background:#0000002e;color:inherit;flex:none}.qlink{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--grid)}.qlink .in{font-size:12px;padding:8px}@keyframes tin{0%{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}.confetti i{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:fall 1.6s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}.loading{display:grid;place-items:center;min-height:70vh;color:var(--muted);text-align:center}.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--surface-3);border-top-color:var(--accent);animation:sp 1s linear infinite;margin:0 auto 10px}@keyframes sp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.seg.s5 button{font-size:clamp(11px,3.1vw,13px);padding:7px 2px}.state.behind{background:var(--warning-soft);color:var(--ink)}.state.overdue{background:var(--serious-soft);color:var(--bad-text)}.state.waiting{background:var(--surface-3);color:var(--ink-2)}.goal .why{font-size:12.5px;color:var(--ink-2);margin-top:8px}.gcl{margin-top:8px}.gck{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--grid);padding:9px 2px;font-size:14px;color:inherit;font-family:inherit}.gck:last-child{border-bottom:0}.gck .bx{width:22px;height:22px;border-radius:7px;border:2px solid var(--axis);display:grid;place-items:center;flex:none;font-size:13px;font-weight:700}.gck.on .bx{background:var(--good);border-color:var(--good);color:#fff}.gck.on .tx{text-decoration:line-through;color:var(--muted)}.gck:disabled{opacity:1;cursor:default}</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="logo">🪙</span><span class="bt">Quest Wallet</span></div>
+    <button class="syncchip" id="syncchip" data-act="sync" aria-label="ซิงก์ข้อมูลกับ Google Sheet"></button>
+    <button class="lvchip" data-act="profile" id="lvchip" aria-label="เลเวลและเหรียญรางวัล"></button>
+    <button class="iconbtn" data-act="go" data-tab="garage" title="รถ & แมว" aria-label="รถและแมว">🚗</button>
+    <button class="iconbtn" data-act="go" data-tab="settings" title="ตั้งค่า" aria-label="ตั้งค่า">⚙️</button>
+  </header>
+  <div id="banners"></div>
+  <main id="view"><div class="loading"><div><div class="spin"></div>กำลังโหลดข้อมูล…<div class="xs muted">QW-20261015-B</div></div></div></main>
+</div>
+<nav class="tabs" aria-label="เมนูหลัก">
+  <div class="in">
+    <button data-act="go" data-tab="home"><span class="ic">🏠</span>วันนี้</button>
+    <button data-act="go" data-tab="calendar"><span class="ic">📅</span>ปฏิทิน</button>
+    <button data-act="go" data-tab="ledger"><span class="ic">📒</span>รายการ</button>
+    <button data-act="go" data-tab="goals"><span class="ic">🎯</span>เป้าหมาย</button>
+    <button data-act="go" data-tab="stats"><span class="ic">📊</span>สถิติ</button>
+  </div>
+</nav>
+<button class="fabf" data-act="addTx" aria-label="บันทึกรายการ">＋</button>
+<div class="backdrop" id="backdrop" data-act="closeSheet"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
+<div id="toast" aria-live="polite"></div>
+<script>
+(function () {
+  var state = window.__qwStartup = {entered:false,ready:false,build:'QW-20261022-D'};
+  function report(message) {
+    if (state.ready) return;
+    var view = document.getElementById('view');
+    if (!view) return;
+    view.textContent = '';
+    var box = document.createElement('div'); box.className='card'; box.setAttribute('role','alert');
+    var title = document.createElement('h2'); title.textContent='\u0e40\u0e1b\u0e34\u0e14 Quest Wallet \u0e44\u0e21\u0e48\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08';
+    var text = document.createElement('p'); text.textContent=message;
+    var version = document.createElement('p'); version.className='sm muted'; version.textContent=state.build;
+    var retry = document.createElement('button'); retry.className='btn pri'; retry.textContent='\u0e42\u0e2b\u0e25\u0e14\u0e43\u0e2b\u0e21\u0e48'; retry.onclick=function(){location.reload();};
+    box.appendChild(title);box.appendChild(text);box.appendChild(version);box.appendChild(retry);view.appendChild(box);
+  }
+  window.addEventListener('error',function (event) {
+    if (!state.entered) report(String(event.message || 'JavaScript initialization failed')+' (line '+(event.lineno||'?')+')');
+  });
+  setTimeout(function(){if(!state.entered) report('\u0e42\u0e04\u0e49\u0e14\u0e41\u0e2d\u0e1b\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e40\u0e23\u0e34\u0e48\u0e21\u0e17\u0e33\u0e07\u0e32\u0e19 \u0e01\u0e23\u0e38\u0e13\u0e32\u0e2a\u0e48\u0e07\u0e20\u0e32\u0e1e\u0e02\u0e49\u0e2d\u0e04\u0e27\u0e32\u0e21\u0e19\u0e35\u0e49\u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e15\u0e23\u0e27\u0e08\u0e15\u0e48\u0e2d');},12000);
+})();
+</script>
+<script src="config.js?v=20261127a"></script>
+<script>
+/* Quest Wallet บน GitHub Pages: แทน google.script.run ด้วย fetch ไปที่ Apps Script (doPost) — ข้อมูลยังอยู่ใน Google Sheet เดิม */
+(function () {
+  var URL = window.QW_API_URL;
+  if (!URL) return;
+  function call(action, payload, ok, fail) {
+    var tries = 0;
+    (function go() {
+      fetch(URL, { method: 'POST', body: JSON.stringify({ a: action, p: payload || '' }), redirect: 'follow', cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ (HTTP ' + r.status + ')'); return r.json(); })
+        .then(function (j) { if (j && j.ok) ok(j.r); else fail(new Error((j && j.e) || 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ')); })
+        .catch(function (e) {
+          if (tries++ < 1 && e && e.name === 'TypeError') return setTimeout(go, 800);
+          fail(e instanceof Error ? e : new Error(String(e)));
+        });
+    })();
+  }
+  function runner(ok, fail) {
+    var noop = function () {};
+    return {
+      withSuccessHandler: function (f) { return runner(f, fail); },
+      withFailureHandler: function (f) { return runner(ok, f); },
+      api: function (action, payload) { call(action, payload, ok || noop, fail || noop); }
+    };
+  }
+  window.google = { script: { run: runner() } };
+})();
+</script>
+<script>window.__qwStartup.build='QW-GH-20261127a';</script>
+<script src="app.js?v=20261127a" onload="window.__qwStartup.entered=true"></script>
+<!-- QW-STATS:BEGIN หน้าสถิติรายจ่ายเทียบรายได้ (แยกจากตัวแอปหลัก ลบบล็อกนี้ออกได้โดยไม่กระทบแอป) -->
+<style>
+#qs-btn{position:fixed;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;height:44px;padding:0 16px;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--ink);font:600 14px var(--font);box-shadow:0 2px 8px rgba(0,0,0,.14);cursor:pointer}
+#qs-view{position:fixed;inset:0;z-index:9000;overflow-y:auto;background:var(--page);color:var(--ink);font-family:var(--font);display:none}
+#qs-view.on{display:block}
+#qs-tip{position:fixed;z-index:9100;display:none;max-width:220px;padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--page);font:500 12.5px var(--font);pointer-events:none}
+.qs-wrap{max-width:560px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+.qs-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.qs-top h2{margin:0;font-size:20px}
+.qs-x{width:44px;height:44px;border:0;border-radius:22px;background:var(--surface-2);color:var(--ink);font-size:18px;cursor:pointer}
+.qs-month{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.qs-month b{font-size:16px}
+.qs-month button{width:44px;height:44px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font-size:18px;cursor:pointer}
+.qs-month button:disabled{opacity:.35;cursor:default}
+.qs-seg{display:flex;gap:4px;padding:4px;margin-bottom:10px;border-radius:12px;background:var(--surface-2)}
+.qs-seg button{flex:1;min-height:40px;padding:0 2px;border:0;border-radius:9px;background:transparent;color:var(--ink-2);font:500 13.5px var(--font);cursor:pointer}
+.qs-seg button.on{background:var(--surface);color:var(--ink);font-weight:600}
+.qs-card{padding:16px;margin-bottom:12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
+.qs-card h3{margin:0 0 4px;font-size:15px}
+.qs-sub{margin:0 0 12px;color:var(--muted);font-size:12.5px}
+.qs-kpi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qs-kpi span{display:block;color:var(--ink-2);font-size:12.5px}
+.qs-kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.qs-row{display:block;width:100%;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.qs-rowh{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.qs-rowh em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qs-meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.qs-track{display:block;height:8px;margin:5px 0 3px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.qs-track i{display:block;height:100%;min-width:3px;border-radius:4px;background:var(--accent)}
+.qs-cats{padding:2px 0 8px 12px;border-left:2px solid var(--grid);margin:0 0 6px 2px}
+.qs-cat{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+.qs-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;color:var(--ink-2);font-size:12.5px}
+.qs-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:3px}
+.qs-list{margin-top:12px;font-size:13px}
+.qs-list div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.qs-list i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px}
+.qs-stack{display:flex;gap:2px;height:22px}
+.qs-stack i{display:block;height:100%;min-width:3px}
+.qs-stack i:first-child{border-radius:6px 0 0 6px}
+.qs-stack i:last-child{border-radius:0 6px 6px 0}
+.qs-dv{display:grid;grid-template-columns:1fr 1fr;gap:2px;align-items:center;height:10px;margin:4px 0}
+.qs-dv span{display:block;height:8px}
+.qs-dv .l{justify-self:end;background:var(--qs-down);border-radius:4px 0 0 4px}
+.qs-dv .r{background:var(--qs-up);border-radius:0 4px 4px 0}
+.qs-note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.55}
+.qs-msg{padding:24px 8px;color:var(--ink-2);text-align:center}
+.qs-msg button{min-height:44px;padding:0 18px;margin-top:10px;border:0;border-radius:12px;background:var(--accent);color:var(--on-accent);font:600 14px var(--font);cursor:pointer}
+#qs-view svg{display:block;width:100%;height:auto;overflow:visible}
+#qs-view svg text{font-family:var(--font)}
+</style>
+<script>
+(function () {
+  'use strict';
+  var MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  var SHORT = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  var DOW = ['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
+  var LIGHT = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6'];
+  var DARK = ['#3987e5','#d95926','#199e70','#c98500','#d55181','#008300','#9085e9'];
+  var TABS = [['over','ภาพรวม'],['cat','หมวด'],['trend','แนวโน้ม'],['day','รายวัน']];
+  var SALARY = 'c50', LARGE = 1000, REST = 'หมวดอื่นรวมกัน';
+  var S = { data: null, month: null, base: 'all', tab: 'over', open: {} };
+  var view, btn, tip, PAL = LIGHT;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function baht(n) {
+    return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' ฿';
+  }
+  function whole(n) { return Math.round(n || 0).toLocaleString('th-TH'); }
+  function pct(n) { return n == null || !isFinite(n) ? '–' : n.toFixed(1) + '%'; }
+  function monthLabel(m) { var p = m.split('-'); return MONTHS[+p[1] - 1] + ' ' + (+p[0] + 543); }
+  function shortM(m) { return SHORT[+m.split('-')[1] - 1]; }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function token() {
+    var raw = null;
+    try { raw = localStorage.getItem('qw_token'); } catch (e) { return ''; }
+    if (!raw) return '';
+    try { var v = JSON.parse(raw); return typeof v === 'string' ? v : (v && (v.token || v.t)) || raw; }
+    catch (e) { return raw; }
+  }
+  function isDark() {
+    var m = (getComputedStyle(document.body).getPropertyValue('--page') || '').trim().match(/^#(..)(..)(..)/);
+    return !!m && parseInt(m[1], 16) + parseInt(m[2], 16) + parseInt(m[3], 16) < 300;
+  }
+
+  /* คำนวณจาก Transactions โดยตรงทุกครั้ง ไม่ใช้แท็บ Summary เพราะ Summary ไม่นับรายการที่ลงย้อนหลัง */
+  function compute(data, month, base) {
+    var cats = {}, names = {};
+    (data.Categories || []).forEach(function (c) { cats[c.id] = c; });
+    (data.Wallets || []).forEach(function (w) { names[w.id] = w.name || w.title || w.id; });
+    var r = { income: 0, salary: 0, expense: 0, saved: 0, groups: {}, subs: {}, days: {}, wallets: {}, tx: [] };
+    (data.Transactions || []).forEach(function (t) {
+      var date = String(t.date);
+      if (date.slice(0, 7) !== month) return;
+      var amt = Number(t.amount) || 0;
+      if (t.type === 'income') {
+        r.income += amt;
+        if (t.categoryId === SALARY) r.salary += amt;
+      } else if (t.type === 'expense') {
+        r.expense += amt;
+        var c = cats[t.categoryId] || {};
+        var g = c.group || 'ไม่ระบุหมวด', n = c.name || 'ไม่ระบุหมวด';
+        var G = r.groups[g] || (r.groups[g] = { name: g, total: 0, cats: {} });
+        G.total += amt;
+        G.cats[n] = (G.cats[n] || 0) + amt;
+        r.subs[n] = (r.subs[n] || 0) + amt;
+        r.days[date] = (r.days[date] || 0) + amt;
+        var w = names[t.walletId] || t.walletId || 'ไม่ระบุ';
+        r.wallets[w] = (r.wallets[w] || 0) + amt;
+        r.tx.push({ date: date, amt: amt, name: t.note || n, cat: n });
+      } else if (t.type === 'transfer' && t.toWalletId === 'w_save') {
+        r.saved += amt;
+      }
+    });
+    r.base = base === 'salary' ? r.salary : r.income;
+    r.net = r.base - r.expense;
+    r.rate = r.base > 0 ? r.expense / r.base * 100 : null;
+    r.list = Object.keys(r.groups).map(function (k) { return r.groups[k]; })
+      .sort(function (a, b) { return b.total - a.total; });
+    return r;
+  }
+
+  function monthsOf(data) {
+    var seen = {};
+    (data.Transactions || []).forEach(function (t) {
+      var m = String(t.date).slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(m)) seen[m] = 1;
+    });
+    return Object.keys(seen).sort();
+  }
+
+  /* สีผูกกับหมวดตามยอดสะสมทั้งหมด จึงไม่เปลี่ยนเมื่อเปลี่ยนเดือน */
+  function colorMap(data) {
+    var cats = {}, sum = {};
+    (data.Categories || []).forEach(function (c) { cats[c.id] = c; });
+    (data.Transactions || []).forEach(function (t) {
+      if (t.type !== 'expense') return;
+      var g = (cats[t.categoryId] || {}).group || 'ไม่ระบุหมวด';
+      sum[g] = (sum[g] || 0) + (Number(t.amount) || 0);
+    });
+    var map = {};
+    Object.keys(sum).sort(function (a, b) { return sum[b] - sum[a]; }).slice(0, PAL.length)
+      .forEach(function (g, i) { map[g] = PAL[i]; });
+    return map;
+  }
+
+  /* รวมหมวดที่ไม่มีสีประจำเป็นก้อนเดียว เพื่อไม่ให้เกิน 7 สี */
+  function segments(r, colors) {
+    var segs = [], rest = 0;
+    r.list.forEach(function (g) {
+      if (colors[g.name]) segs.push({ name: g.name, total: g.total, color: colors[g.name] });
+      else rest += g.total;
+    });
+    if (rest > 0) segs.push({ name: REST, total: rest, color: 'var(--prev)' });
+    return segs;
+  }
+
+  function nice(max) {
+    if (!(max > 0)) return { top: 1, step: 1 };
+    var raw = max / 4, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), n = raw / mag;
+    var step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
+    return { top: Math.ceil(max / step) * step, step: step };
+  }
+  function tickText(v, top) {
+    if (top >= 10000) return (v / 1000).toLocaleString('th-TH') + 'K';
+    return whole(v);
+  }
+  function grid(x0, x1, y0, h, top, step, suffix) {
+    var s = '';
+    for (var v = 0; v <= top + 1e-9; v += step) {
+      var y = y0 + h - v / top * h;
+      s += '<line x1="' + x0 + '" x2="' + x1 + '" y1="' + y + '" y2="' + y + '" stroke="var(--' + (v === 0 ? 'axis' : 'grid') + ')"/>' +
+        '<text x="' + (x0 - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="10" fill="var(--muted)">' + (suffix ? whole(v) + suffix : tickText(v, top)) + '</text>';
+    }
+    return s;
+  }
+  function svg(W, H, body, label) {
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '">' + body + '</svg>';
+  }
+
+  function donut(segs, total) {
+    var R = 62, C = 2 * Math.PI * R, off = 0, s = '';
+    segs.forEach(function (g) {
+      var len = g.total / total * C, gap = segs.length > 1 ? Math.min(2, len / 2) : 0;
+      s += '<circle cx="90" cy="90" r="' + R + '" fill="none" stroke="' + g.color + '" stroke-width="24" stroke-dasharray="' +
+        Math.max(0.5, len - gap) + ' ' + (C - Math.max(0.5, len - gap)) + '" stroke-dashoffset="' + (-off) +
+        '" transform="rotate(-90 90 90)" data-tip="' + esc(g.name + ' ' + baht(g.total) + ' (' + pct(g.total / total * 100) + ')') + '"/>';
+      off += len;
+    });
+    s += '<text x="90" y="86" text-anchor="middle" font-size="11" fill="var(--muted)">รายจ่าย</text>' +
+      '<text x="90" y="104" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink)">' + whole(total) + ' ฿</text>';
+    return '<div style="max-width:220px;margin:0 auto">' + svg(180, 180, s, 'สัดส่วนรายจ่ายตามหมวด') + '</div>';
+  }
+
+  function valueList(segs, total) {
+    return '<div class="qs-list">' + segs.map(function (g) {
+      return '<div><span><i style="background:' + g.color + '"></i>' + esc(g.name) + '</span><span>' + baht(g.total) + ' · ' + pct(g.total / total * 100) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  /* แถบเดียวแสดงว่าเงิน 100% ของฐานรายได้ถูกใช้ไปกับอะไร ถ้าจ่ายเกินรายได้ ความยาวเต็มแถบคือยอดรายจ่าย */
+  function incomeBar(r, segs) {
+    var parts = segs.slice();
+    if (r.net > 0) parts.push({ name: 'เหลือ', total: r.net, color: 'var(--surface-3)' });
+    var whole100 = Math.max(r.base, r.expense);
+    if (!(whole100 > 0)) return '';
+    return '<div class="qs-stack">' + parts.map(function (g) {
+      return '<i style="flex:' + g.total + ' 1 0;background:' + g.color + '" data-tip="' +
+        esc(g.name + ' ' + baht(g.total) + ' (' + pct(r.base > 0 ? g.total / r.base * 100 : null) + ' ของฐานรายได้)') + '"></i>';
+    }).join('') + '</div>' +
+      '<div class="qs-legend">' + parts.map(function (g) {
+        return '<span><i style="background:' + g.color + '"></i>' + esc(g.name) + ' ' + pct(r.base > 0 ? g.total / r.base * 100 : null) + '</span>';
+      }).join('') + '</div>';
+  }
+
+  function columns(items, opts) {
+    /* items: [{label, parts:[{v,color,tip}]}] แท่งเดี่ยวหรือแท่งซ้อน */
+    var W = 340, H = opts.h || 180, L = 38, T = 8, B = 22, ph = H - T - B, max = 0;
+    items.forEach(function (it) {
+      var sum = opts.side ? 0 : it.parts.reduce(function (a, p) { return a + p.v; }, 0);
+      if (opts.side) it.parts.forEach(function (p) { sum = Math.max(sum, p.v); });
+      max = Math.max(max, sum);
+    });
+    var n = nice(max), step = (W - L) / items.length, s = grid(L, W, T, ph, n.top, n.step);
+    items.forEach(function (it, i) {
+      var cx = L + step * i + step / 2, bw = Math.max(3, Math.min(opts.side ? 16 : 30, step * (opts.side ? .32 : .62)));
+      if (opts.side) {
+        it.parts.forEach(function (p, k) {
+          var h = p.v > 0 ? Math.max(2, p.v / n.top * ph) : 0, x = cx + (k === 0 ? -bw - 1 : 1);
+          s += '<rect x="' + x + '" y="' + (T + ph - h) + '" width="' + bw + '" height="' + h + '" rx="3" fill="' + p.color + '" data-tip="' + esc(p.tip) + '"/>';
+        });
+      } else {
+        var y = T + ph;
+        it.parts.forEach(function (p) {
+          var h = p.v / n.top * ph;
+          if (h <= 0) return;
+          y -= h;
+          s += '<rect x="' + (cx - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + Math.max(.5, h - (it.parts.length > 1 ? 1 : 0)) + '" fill="' + p.color + '" data-tip="' + esc(p.tip) + '"/>';
+        });
+      }
+      if (it.label) s += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10.5" fill="var(--muted)">' + it.label + '</text>';
+    });
+    return svg(W, H, s, opts.title);
+  }
+
+  function line(points, opts) {
+    /* points: [{x:0..1,y,label,tip}] พร้อมเส้นอ้างอิง opts.ref */
+    var W = 340, H = 180, L = 38, R = 8, T = 16, B = 22, ph = H - T - B, pw = W - L - R, max = opts.ref || 0;
+    points.forEach(function (p) { max = Math.max(max, p.y); });
+    var n = nice(max), s = grid(L, W - R, T, ph, n.top, n.step, opts.suffix);
+    var px = function (p) { return L + p.x * pw; }, py = function (v) { return T + ph - v / n.top * ph; };
+    if (opts.ref) {
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py(opts.ref) + '" y2="' + py(opts.ref) + '" stroke="var(--ink-2)" stroke-dasharray="4 3"/>' +
+        '<text x="' + (W - R) + '" y="' + (py(opts.ref) - 5) + '" text-anchor="end" font-size="10.5" fill="var(--ink-2)">' + esc(opts.refLabel) + '</text>';
+    }
+    s += '<polyline fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' +
+      points.map(function (p) { return px(p) + ',' + py(p.y); }).join(' ') + '"/>';
+    points.forEach(function (p) {
+      if (opts.dots) s += '<circle cx="' + px(p) + '" cy="' + py(p.y) + '" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>';
+      s += '<circle cx="' + px(p) + '" cy="' + py(p.y) + '" r="14" fill="transparent" data-tip="' + esc(p.tip) + '"/>';
+      if (p.label) s += '<text x="' + px(p) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10.5" fill="var(--muted)">' + p.label + '</text>';
+    });
+    return svg(W, H, s, opts.title);
+  }
+
+  function card(title, sub, body) {
+    return '<div class="qs-card"><h3>' + title + '</h3>' + (sub ? '<p class="qs-sub">' + sub + '</p>' : '') + body + '</div>';
+  }
+  function empty(t) { return '<div class="qs-msg">' + t + '</div>'; }
+  function legendOf(items) {
+    return '<div class="qs-legend">' + items.map(function (x) {
+      return '<span><i style="background:' + x[1] + '"></i>' + esc(x[0]) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  function tabOver(r, baseName, colors) {
+    var segs = segments(r, colors);
+    var kpi = '<div class="qs-card"><div class="qs-kpi">' +
+      '<div><span>' + baseName + '</span><b>' + baht(r.base) + '</b></div>' +
+      '<div><span>รายจ่าย</span><b>' + baht(r.expense) + '</b></div>' +
+      '<div><span>รายจ่ายเทียบ' + baseName + '</span><b>' + pct(r.rate) + '</b></div>' +
+      '<div><span>' + (r.net < 0 ? 'ใช้เกิน' : 'เหลือ') + '</span><b>' + baht(Math.abs(r.net)) + '</b></div>' +
+      '<div><span>โอนเข้าบัญชีเงินออม</span><b>' + baht(r.saved) + '</b></div>' +
+      '<div><span>โอนออมเทียบ' + baseName + '</span><b>' + pct(r.base > 0 ? r.saved / r.base * 100 : null) + '</b></div></div></div>';
+    if (!r.expense) return kpi + empty('เดือนนี้ยังไม่มีรายจ่าย');
+    return kpi +
+      card('รายได้ถูกแบ่งไปที่ไหน', r.net < 0 ? 'เดือนนี้จ่ายเกิน' + baseName + ' ความยาวเต็มแถบคือยอดรายจ่าย' : 'คิดเป็น % ของ' + baseName, incomeBar(r, segs)) +
+      card('สัดส่วนรายจ่ายตามหมวด', '', donut(segs, r.expense) + valueList(segs, r.expense));
+  }
+
+  function tabCat(r, prev, baseName) {
+    if (!r.expense) return empty('เดือนนี้ยังไม่มีรายจ่าย');
+    var maxG = r.list[0].total, rows = '';
+    r.list.forEach(function (g) {
+      rows += '<button class="qs-row" data-g="' + esc(g.name) + '" aria-expanded="' + (!!S.open[g.name]) + '">' +
+        '<span class="qs-rowh"><span>' + esc(g.name) + '</span><em>' + baht(g.total) + '</em></span>' +
+        '<span class="qs-track"><i style="width:' + (g.total / maxG * 100) + '%"></i></span>' +
+        '<span class="qs-meta">' + pct(r.base > 0 ? g.total / r.base * 100 : null) + ' ของ' + baseName + ' · ' + pct(g.total / r.expense * 100) + ' ของรายจ่าย</span></button>';
+      if (S.open[g.name]) {
+        rows += '<div class="qs-cats">' + Object.keys(g.cats).sort(function (a, b) { return g.cats[b] - g.cats[a]; }).map(function (n) {
+          return '<div class="qs-cat"><span>' + esc(n) + '</span><span>' + baht(g.cats[n]) + '</span></div>';
+        }).join('') + '</div>';
+      }
+    });
+    var subs = Object.keys(r.subs).sort(function (a, b) { return r.subs[b] - r.subs[a]; }).slice(0, 10);
+    var subRows = subs.map(function (n) {
+      return '<div style="padding:6px 0"><span class="qs-rowh"><span>' + esc(n) + '</span><em>' + baht(r.subs[n]) + '</em></span>' +
+        '<span class="qs-track"><i style="width:' + (r.subs[n] / r.subs[subs[0]] * 100) + '%"></i></span></div>';
+    }).join('');
+    var dv = '';
+    if (prev) {
+      var map = {};
+      r.list.forEach(function (g) { map[g.name] = g.total; });
+      prev.list.forEach(function (g) { map[g.name] = (map[g.name] || 0) - g.total; });
+      var names = Object.keys(map).filter(function (k) { return Math.abs(map[k]) >= 1; })
+        .sort(function (a, b) { return Math.abs(map[b]) - Math.abs(map[a]); }).slice(0, 8);
+      var top = names.length ? Math.abs(map[names[0]]) : 1;
+      dv = names.map(function (k) {
+        var w = Math.abs(map[k]) / top * 100, up = map[k] > 0;
+        return '<div style="padding:5px 0"><span class="qs-rowh"><span>' + esc(k) + '</span><em>' + (up ? '+' : '−') + whole(Math.abs(map[k])) + ' ฿</em></span>' +
+          '<div class="qs-dv"><span class="l" style="width:' + (up ? 0 : w) + '%"></span><span class="r" style="width:' + (up ? w : 0) + '%"></span></div></div>';
+      }).join('');
+    }
+    var top5 = r.tx.slice().sort(function (a, b) { return b.amt - a.amt; }).slice(0, 5).map(function (t) {
+      return '<div><span>' + esc(t.name) + '<br><small>' + +t.date.slice(8) + ' ' + shortM(t.date) + ' · ' + esc(t.cat) + '</small></span><span>' + baht(t.amt) + '</span></div>';
+    }).join('');
+    return card('เสียเงินไปกับอะไร', 'แตะหมวดเพื่อดูหมวดย่อย', rows) +
+      card('10 หมวดย่อยที่ใช้มากที่สุด', '', subRows) +
+      (prev ? card('เปลี่ยนจากเดือนก่อน', 'ขวาคือใช้เพิ่ม ซ้ายคือใช้ลด เรียงตามขนาดการเปลี่ยนแปลง', dv || empty('ไม่มีความเปลี่ยนแปลง')) : '') +
+      card('รายการใหญ่ที่สุด 5 อันดับ', '', '<div class="qs-list">' + top5 + '</div>');
+  }
+
+  function tabTrend(months, baseName, colors) {
+    var last = months.slice(-6), rs = last.map(function (m) { return compute(S.data, m, S.base); });
+    var income = 'var(--accent)', spend = 'var(--prev)';
+    var compare = columns(last.map(function (m, i) {
+      return { label: shortM(m), parts: [
+        { v: rs[i].base, color: income, tip: shortM(m) + ' ' + baseName + ' ' + baht(rs[i].base) },
+        { v: rs[i].expense, color: spend, tip: shortM(m) + ' รายจ่าย ' + baht(rs[i].expense) }] };
+    }), { side: true, title: baseName + 'เทียบรายจ่าย' });
+    var order = Object.keys(colors).concat([REST]);
+    var stacked = columns(last.map(function (m, i) {
+      var segs = segments(rs[i], colors), byName = {};
+      segs.forEach(function (g) { byName[g.name] = g; });
+      return { label: shortM(m), parts: order.filter(function (n) { return byName[n]; }).map(function (n) {
+        return { v: byName[n].total, color: byName[n].color, tip: shortM(m) + ' ' + n + ' ' + baht(byName[n].total) };
+      }) };
+    }), { title: 'รายจ่ายรายเดือนแยกหมวด' });
+    var pts = [];
+    last.forEach(function (m, i) {
+      if (rs[i].rate != null) pts.push({ m: m, y: rs[i].rate });
+    });
+    var ratio = pts.length ? line(pts.map(function (p, i) {
+      return { x: pts.length > 1 ? i / (pts.length - 1) : .5, y: p.y, label: shortM(p.m), tip: shortM(p.m) + ' ' + pct(p.y) };
+    }), { ref: 100, refLabel: 'ใช้เท่ารายได้', dots: true, suffix: '%', title: 'รายจ่ายเป็น % ของรายได้' }) : empty('ยังไม่มีข้อมูลรายได้');
+    return card(baseName + 'เทียบรายจ่าย', 'ย้อนหลังสูงสุด 6 เดือน', compare + legendOf([[baseName, income], ['รายจ่าย', spend]])) +
+      card('รายจ่ายเป็น % ของ' + baseName, 'เกินเส้นประแปลว่าใช้มากกว่าที่ได้รับ', ratio) +
+      card('รายจ่ายแต่ละเดือนแยกหมวด', '', stacked + legendOf(order.map(function (n) {
+        return [n, colors[n] || 'var(--prev)'];
+      }))) +
+      '<p class="qs-note" style="margin-bottom:12px">เดือนล่าสุดอาจยังไม่ครบเดือน</p>';
+  }
+
+  function tabDay(r, baseName) {
+    if (!r.expense) return empty('เดือนนี้ยังไม่มีรายจ่าย');
+    var p = S.month.split('-'), y = +p[0], mo = +p[1], dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+    var t = today(), lastDay = S.month === t.slice(0, 7) ? +t.slice(8) : dim;
+    var bars = [], pts = [], cum = 0, wk = [0, 0, 0, 0, 0, 0, 0], wkN = [0, 0, 0, 0, 0, 0, 0];
+    for (var d = 1; d <= dim; d++) {
+      var key = S.month + '-' + ('0' + d).slice(-2), v = r.days[key] || 0;
+      bars.push({ label: d === 1 || d % 5 === 0 ? String(d) : '', parts: [{ v: v, color: 'var(--accent)', tip: d + ' ' + shortM(S.month) + ' ' + baht(v) }] });
+      if (d <= lastDay) {
+        cum += v;
+        pts.push({ x: (d - 1) / Math.max(1, dim - 1), y: cum, label: d === 1 || d % 5 === 0 ? String(d) : '', tip: 'ถึงวันที่ ' + d + ' ใช้ไป ' + baht(cum) });
+        wkN[(new Date(Date.UTC(y, mo - 1, d)).getUTCDay() + 6) % 7]++;
+      }
+    }
+    r.tx.forEach(function (x) {
+      if (x.amt >= LARGE) return;
+      var a = x.date.split('-');
+      wk[(new Date(Date.UTC(+a[0], +a[1] - 1, +a[2])).getUTCDay() + 6) % 7] += x.amt;
+    });
+    var week = columns(DOW.map(function (n, i) {
+      var v = wkN[i] ? wk[i] / wkN[i] : 0;
+      return { label: n, parts: [{ v: v, color: 'var(--accent)', tip: n + ' เฉลี่ย ' + baht(Math.round(v)) + ' ต่อวัน' }] };
+    }), { h: 160, title: 'รายจ่ายเฉลี่ยตามวันในสัปดาห์' });
+    var wn = Object.keys(r.wallets).sort(function (a, b) { return r.wallets[b] - r.wallets[a]; });
+    var wall = wn.map(function (n) {
+      return '<div style="padding:6px 0"><span class="qs-rowh"><span>' + esc(n) + '</span><em>' + baht(r.wallets[n]) + ' · ' + pct(r.wallets[n] / r.expense * 100) + '</em></span>' +
+        '<span class="qs-track"><i style="width:' + (r.wallets[n] / r.wallets[wn[0]] * 100) + '%"></i></span></div>';
+    }).join('');
+    var spent = Object.keys(r.days).length;
+    return card('รายจ่ายสะสมในเดือน', 'เทียบกับ' + baseName + ' (เส้นประ)', line(pts, { ref: r.base, refLabel: baseName + ' ' + whole(r.base), title: 'รายจ่ายสะสม' })) +
+      card('รายจ่ายแต่ละวัน', 'เฉลี่ย ' + baht(Math.round(r.expense / lastDay)) + ' ต่อวัน · มีรายจ่าย ' + spent + ' จาก ' + lastDay + ' วัน', columns(bars, { title: 'รายจ่ายแต่ละวัน' })) +
+      card('เฉลี่ยตามวันในสัปดาห์', 'ไม่รวมรายการตั้งแต่ ' + whole(LARGE) + ' บาท เพื่อไม่ให้ค่าเช่าหรือค่างวดบังพฤติกรรมรายวัน', week) +
+      card('จ่ายจากกระเป๋าไหน', '', wall);
+  }
+
+  function draw() {
+    tip.style.display = 'none';
+    var months = monthsOf(S.data);
+    if (!months.length) { shell(empty('ยังไม่มีรายการ')); return; }
+    if (months.indexOf(S.month) < 0) S.month = months[months.length - 1];
+    PAL = isDark() ? DARK : LIGHT;
+    view.style.setProperty('--qs-up', PAL[1]);
+    view.style.setProperty('--qs-down', PAL[0]);
+    var i = months.indexOf(S.month), r = compute(S.data, S.month, S.base), colors = colorMap(S.data);
+    var prev = i > 0 ? compute(S.data, months[i - 1], S.base) : null;
+    var baseName = S.base === 'salary' ? 'เงินเดือน' : 'รายได้รวม';
+    var body = S.tab === 'cat' ? tabCat(r, prev, baseName)
+      : S.tab === 'trend' ? tabTrend(months, baseName, colors)
+      : S.tab === 'day' ? tabDay(r, baseName) : tabOver(r, baseName, colors);
+    shell(
+      '<div class="qs-month"><button data-step="-1" aria-label="เดือนก่อน"' + (i <= 0 ? ' disabled' : '') + '>‹</button><b>' + monthLabel(S.month) +
+      '</b><button data-step="1" aria-label="เดือนถัดไป"' + (i >= months.length - 1 ? ' disabled' : '') + '>›</button></div>' +
+      '<div class="qs-seg">' + TABS.map(function (t) {
+        return '<button data-tab="' + t[0] + '" class="' + (S.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="qs-seg"><button data-base="all" class="' + (S.base === 'all' ? 'on' : '') + '">รายได้รวม</button>' +
+      '<button data-base="salary" class="' + (S.base === 'salary' ? 'on' : '') + '">เฉพาะเงินเดือน</button></div>' +
+      body +
+      '<p class="qs-note">นับตามรายการที่บันทึกไว้ เงินโอนระหว่างบัญชีไม่นับเป็นรายจ่าย และรายจ่ายที่จะได้คืนยังนับเป็นรายจ่ายจนกว่าจะลงรายรับคืน แตะกราฟเพื่อดูตัวเลข</p>'
+    );
+  }
+
+  function shell(body) {
+    view.innerHTML = '<div class="qs-wrap"><div class="qs-top"><h2>สถิติการเงิน</h2><button class="qs-x" data-close aria-label="ปิด">✕</button></div>' + body + '</div>';
+  }
+
+  function load() {
+    shell(empty('กำลังโหลดข้อมูล…'));
+    if (!(window.google && google.script && google.script.run)) {
+      shell(empty('ใช้ได้เมื่อเปิดผ่านแอปที่ติดตั้งแล้วเท่านั้น'));
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function (res) {
+        try { S.data = typeof res === 'string' ? JSON.parse(res) : res; draw(); }
+        catch (e) { fail(e); }
+      })
+      .withFailureHandler(fail)
+      .api('bootstrap', JSON.stringify({ full: true, __t: token() }));
+  }
+  function fail(e) {
+    shell('<div class="qs-msg">โหลดข้อมูลไม่สำเร็จ<br>' + esc(e && e.message) + '<br><button data-retry>ลองอีกครั้ง</button></div>');
+  }
+  function showTip(el, e) {
+    tip.textContent = el.getAttribute('data-tip');
+    tip.style.display = 'block';
+    var w = tip.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2));
+    tip.style.left = x + 'px';
+    tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + 'px';
+  }
+
+  function init() {
+    if (document.getElementById('qs-btn')) return;
+    btn = document.createElement('button');
+    btn.id = 'qs-btn';
+    btn.type = 'button';
+    btn.textContent = '📊 สถิติ';
+    view = document.createElement('div');
+    view.id = 'qs-view';
+    tip = document.createElement('div');
+    tip.id = 'qs-tip';
+    document.body.appendChild(btn);
+    document.body.appendChild(view);
+    document.body.appendChild(tip);
+    btn.addEventListener('click', function () {
+      S.month = S.month || today().slice(0, 7);
+      view.classList.add('on');
+      load();
+    });
+    view.addEventListener('scroll', function () { tip.style.display = 'none'; });
+    view.addEventListener('mousemove', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (el) showTip(el, e); else tip.style.display = 'none';
+    });
+    view.addEventListener('click', function (e) {
+      var el = e.target.closest('[data-tip]');
+      if (el) { showTip(el, e); return; }
+      var t = e.target.closest('button');
+      if (!t) { tip.style.display = 'none'; return; }
+      if (t.hasAttribute('data-close')) { view.classList.remove('on'); tip.style.display = 'none'; return; }
+      if (t.hasAttribute('data-retry')) { load(); return; }
+      if (t.dataset.step) {
+        var m = monthsOf(S.data), i = m.indexOf(S.month) + Number(t.dataset.step);
+        if (m[i]) S.month = m[i];
+      } else if (t.dataset.tab) {
+        S.tab = t.dataset.tab; view.scrollTop = 0;
+      } else if (t.dataset.base) {
+        S.base = t.dataset.base;
+      } else if (t.dataset.g) {
+        S.open[t.dataset.g] = !S.open[t.dataset.g];
+      } else { return; }
+      var y = view.scrollTop; draw(); view.scrollTop = y;
+    });
+    /* ซ่อนปุ่มตอนหน้าใส่ PIN ยังแสดงอยู่ */
+    setInterval(function () {
+      var pin = document.getElementById('pin');
+      var locked = pin && getComputedStyle(pin).display !== 'none';
+      btn.style.display = locked ? 'none' : '';
+    }, 700);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<!-- QW-STATS:END -->
+</body></html>
