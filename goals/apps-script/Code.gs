@@ -24,16 +24,18 @@ var TABLES = {
   settings: { sheet: 'Settings', cols: ['id', 'value'] }
 };
 var MAX_FAILS = 5, LOCK_MIN = 15, TOKEN_DAYS = 180;
+var CACHE_SEC = 3600, CHUNK = 90000, MAX_CHUNKS = 40;
 
 function doPost(e) {
-  var out;
+  var body;
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    out = { ok: true, r: route_(String(req.a || ''), req.p || {}) };
+    var r = route_(String(req.a || ''), req.p || {});
+    body = r && r.__raw ? '{"ok":true,"r":' + r.__raw + '}' : JSON.stringify({ ok: true, r: r });
   } catch (err) {
-    out = { ok: false, e: String((err && err.message) || err) };
+    body = JSON.stringify({ ok: false, e: String((err && err.message) || err) });
   }
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doGet() {
@@ -49,7 +51,7 @@ function route_(a, p) {
     try { return a === 'login' ? login_(p) : pinSetup_(p); } finally { lock.releaseLock(); }
   }
   auth_(p.token);
-  if (a === 'load') return loadAll_();
+  if (a === 'load') return load_(p);
   if (a === 'save') return save_(p.ops || []);
   if (a === 'logout') { dropToken_(p.token); return true; }
   throw new Error('unknown action');
@@ -108,12 +110,24 @@ function header_(sh, names) {
   sh.getRange(1, 1, 1, names.length).setValues([names]);
   sh.setFrozenRows(1);
 }
+/* จำว่าหัวคอลัมน์ของแท็บไหนตรวจแล้ว (1 ชั่วโมง) ตอนบันทึกจะได้ไม่ต้องอ่านหัวคอลัมน์ซ้ำทุกครั้ง */
+var HDR_ = {};
+function hdrOk_(key) {
+  if (HDR_[key]) return true;
+  try { if (CacheService.getScriptCache().get('hdr:' + SCHEMA + ':' + key)) { HDR_[key] = 1; return true; } } catch (e) { /* ข้าม */ }
+  return false;
+}
+function hdrMark_(keys) {
+  var o = {}; keys.forEach(function (k) { HDR_[k] = 1; o['hdr:' + SCHEMA + ':' + k] = '1'; });
+  try { CacheService.getScriptCache().putAll(o, CACHE_SEC); } catch (e) { /* ข้าม */ }
+}
 function sheet_(key) {
-  var def = TABLES[key], sh = ss_().getSheetByName(def.sheet);
-  if (!sh) sh = ss_().insertSheet(def.sheet);
-  var names = def.cols.map(colName_);
+  var def = TABLES[key], names = def.cols.map(colName_), sh = ss_().getSheetByName(def.sheet);
+  if (!sh) { sh = ss_().insertSheet(def.sheet); header_(sh, names); hdrMark_([key]); return sh; }
+  if (hdrOk_(key)) return sh;
   var have = sh.getLastColumn() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0] : [];
   if (have.slice(0, names.length).join('|') !== names.join('|')) header_(sh, names);
+  hdrMark_([key]);
   return sh;
 }
 function decode_(v, t) {
@@ -145,6 +159,51 @@ function readTable_(key) {
   }
   return out;
 }
+/* ---------- เลขรุ่นข้อมูล + แคช: ทำให้การเปิดแอปไม่ต้องอ่านทุกแท็บทุกครั้ง ----------
+   ทุกครั้งที่บันทึก เลขรุ่น (ver) จะเปลี่ยน แอปส่ง ver ที่ตัวเองมีมา ถ้าตรงกัน ตอบ same ทันทีโดยไม่อ่านชีต
+   ถ้าไม่ตรง ใช้ข้อมูลทั้งก้อนที่แคชไว้ของ ver นั้น (ถ้ามี) ไม่งั้นจึงอ่านชีตจริง */
+function ver_() { return prop_('ver') || '0'; }
+function bump_() { var v = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); props_().setProperty('ver', v); return v; }
+/** แก้ชีตด้วยมือ: เปลี่ยนเลขรุ่นข้อมูล แอปจะโหลดข้อมูลใหม่เองในครั้งถัดไป */
+function onEdit() { try { bump_(); } catch (e) { /* ไม่มีสิทธิ์ในบางบริบท: ข้ามได้ แอปยังโหลดเต็มเองทุก 12 ชั่วโมง */ } }
+function ascii_(s) { return s.replace(/[\u007f-\uffff]/g, function (c) { return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); }); }
+function cacheGet_(v) {
+  try {
+    var c = CacheService.getScriptCache(), n = Number(c.get('ld:' + v + ':n') || 0), keys = [], parts = [];
+    if (!n) return null;
+    for (var i = 0; i < n; i++) keys.push('ld:' + v + ':' + i);
+    var got = c.getAll(keys);
+    for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; parts.push(got[keys[j]]); }
+    return parts.join('');
+  } catch (e) { return null; }
+}
+function cachePut_(v, s) {
+  try {
+    var c = CacheService.getScriptCache(), n = Math.ceil(s.length / CHUNK), o = {}, k = 0;
+    if (!n || n > MAX_CHUNKS) return;
+    for (var i = 0; i < n; i++) {
+      o['ld:' + v + ':' + i] = s.substr(i * CHUNK, CHUNK);
+      if (++k === 6 || i === n - 1) { c.putAll(o, CACHE_SEC); o = {}; k = 0; }
+    }
+    c.put('ld:' + v + ':n', String(n), CACHE_SEC);
+  } catch (e) { /* แคชไม่ได้ก็อ่านชีตตามปกติ */ }
+}
+function load_(p) {
+  var v = ver_();
+  if (!p.fresh && p.ver && p.ver === v) return { same: true, ver: v, schema: SCHEMA, ts: Date.now() };
+  if (!p.fresh) { var hit = cacheGet_(v); if (hit) return { __raw: hit }; }
+  var out = loadAll_(); out.ver = v;
+  var s = ascii_(JSON.stringify(out));
+  cachePut_(v, s);
+  return { __raw: s };
+}
+/** วัดเวลาอ่านข้อมูล (ไม่เขียนลงชีต) ผลอยู่ในบันทึกการดำเนินการ มีแต่จำนวนแถวและเวลา ไม่มีเนื้อหา */
+function bench() {
+  var t0 = Date.now(), out = loadAll_(), t1 = Date.now(), v = ver_(), s = ascii_(JSON.stringify(out));
+  cachePut_(v, s); var t2 = Date.now(), c = cacheGet_(v), t3 = Date.now();
+  console.log(JSON.stringify({ readSheetsMs: t1 - t0, chars: s.length, cachePutMs: t2 - t1, cacheGetMs: t3 - t2, cacheHit: !!c && c.length === s.length,
+    rows: Object.keys(TABLES).map(function (k) { return k + ':' + (k === 'settings' ? Object.keys(out.settings).length : out[k].length); }).join(' ') }));
+}
 function loadAll_() {
   var out = { settings: {} };
   Object.keys(TABLES).forEach(function (k) {
@@ -153,16 +212,19 @@ function loadAll_() {
     rows.forEach(function (r) { try { out.settings[r.id] = JSON.parse(r.value); } catch (e) { out.settings[r.id] = r.value; } });
   });
   out.ts = Date.now(); out.schema = SCHEMA;
+  hdrMark_(Object.keys(TABLES));
   return out;
 }
 function save_(ops) {
-  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  var lock = LockService.getScriptLock(), prev, v; lock.waitLock(20000);
   try {
     var byT = {};
+    prev = ver_();
     ops.forEach(function (op) { if (op && TABLES[op.t] && op.id !== undefined && op.id !== '') (byT[op.t] = byT[op.t] || []).push(op); });
     Object.keys(byT).forEach(function (k) { applyOps_(k, byT[k]); });
+    v = bump_();                       // เปลี่ยนเลขรุ่นหลังเขียนเสร็จเท่านั้น
   } finally { lock.releaseLock(); }
-  return { n: ops.length, ts: Date.now(), schema: SCHEMA };
+  return { n: ops.length, ts: Date.now(), schema: SCHEMA, prev: prev, ver: v };
 }
 function applyOps_(key, ops) {
   var def = TABLES[key], sh = sheet_(key), n = def.cols.length, last = sh.getLastRow();
