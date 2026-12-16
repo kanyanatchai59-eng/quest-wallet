@@ -3,6 +3,9 @@
  * ผูกกับไฟล์ Google Sheet นี้ แต่ละแท็บคือหนึ่งตาราง แถวแรกคือหัวคอลัมน์
  * Deploy > New deployment > Web app > Execute as: Me, Who has access: Anyone
  * ลืม PIN: รันฟังก์ชัน resetPin แล้วเปิดแอปตั้ง PIN ใหม่ภายใน 1 ชั่วโมง
+ *
+ * บรรทัดถัดไปจำกัดสิทธิ์ของสคริปต์ให้เข้าถึงได้เฉพาะไฟล์ Google Sheet นี้ ไม่ใช่ทุกไฟล์ในไดรฟ์
+ * @OnlyCurrentDoc
  */
 var TABLES = {
   goals:    { sheet: 'Goals',    cols: ['id', 'name', 'type', 'mode', 'status', 'rank:n', 'hue:n', 'unit', 'base:n', 'orig:n', 'target:n', 'current:n', 'deadline', 'year', 'why', 'fear', 'obstacle', 'ifThen', 'price', 'partner', 'createdAt', 'startedAt', 'doneAt'] },
@@ -28,7 +31,9 @@ function doPost(e) {
 }
 
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, r: 'kao12 api' })).setMimeType(ContentService.MimeType.JSON);
+  var out = { ok: true, r: 'kao12 api', sheet: false };
+  try { out.sheet = !!ss_().getId(); } catch (err) { out.e = String((err && err.message) || err); }   // เช็กว่าเว็บแอปเข้าถึงไฟล์ชีตได้
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function route_(a, p) {
