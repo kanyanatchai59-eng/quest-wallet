@@ -7,14 +7,20 @@
  * บรรทัดถัดไปจำกัดสิทธิ์ของสคริปต์ให้เข้าถึงได้เฉพาะไฟล์ Google Sheet นี้ ไม่ใช่ทุกไฟล์ในไดรฟ์
  * @OnlyCurrentDoc
  */
+/* คอลัมน์ใหม่ต้องต่อท้ายเสมอ ห้ามแทรกกลางหรือสลับลำดับ เพราะแถวเดิมในชีตอ่านตามตำแหน่ง */
+var SCHEMA = 2;
 var TABLES = {
-  goals:    { sheet: 'Goals',    cols: ['id', 'name', 'type', 'mode', 'status', 'rank:n', 'hue:n', 'unit', 'base:n', 'orig:n', 'target:n', 'current:n', 'deadline', 'year', 'why', 'fear', 'obstacle', 'ifThen', 'price', 'partner', 'createdAt', 'startedAt', 'doneAt'] },
-  actions:  { sheet: 'Actions',  cols: ['id', 'goalId', 'name', 'mini', 'days:l', 'createdAt', 'archived:b'] },
-  logs:     { sheet: 'Logs',     cols: ['id', 'date', 'actionId', 'goalId', 'level'] },
+  goals:    { sheet: 'Goals',    cols: ['id', 'name', 'type', 'mode', 'status', 'rank:n', 'hue:n', 'unit', 'base:n', 'orig:n', 'target:n', 'current:n', 'deadline', 'year', 'why', 'fear', 'obstacle', 'ifThen', 'price', 'partner', 'createdAt', 'startedAt', 'doneAt', 'auto'] },
+  actions:  { sheet: 'Actions',  cols: ['id', 'goalId', 'name', 'mini', 'days:l', 'createdAt', 'archived:b', 'kind', 'mins:n', 'perWeek:n', 'rate', 'ask', 'at', 'grace:n'] },
+  logs:     { sheet: 'Logs',     cols: ['id', 'date', 'actionId', 'goalId', 'level', 'mins:n', 'rate:n', 'note', 'detail', 'next', 'at'] },
   wins:     { sheet: 'Wins',     cols: ['id', 'date', 'text', 'goalId'] },
   progress: { sheet: 'Progress', cols: ['id', 'goalId', 'date', 'value:n'] },
   reviews:  { sheet: 'Reviews',  cols: ['id', 'good', 'better', 'change', 'score:n', 'savedAt'] },
   learn:    { sheet: 'Learn',    cols: ['id', 'date', 'title', 'kind', 'goalId', 'pick', 'pickDate', 'doneDate', 'changed'] },
+  milestones: { sheet: 'Milestones', cols: ['id', 'goalId', 'name', 'due', 'doneAt', 'rank:n'] },
+  bucket:   { sheet: 'TryList',  cols: ['id', 'name', 'status', 'createdAt', 'rank:n'] },
+  tries:    { sheet: 'Tries',    cols: ['id', 'date', 'itemId', 'name', 'mins:n', 'fun:n', 'again', 'note'] },
+  marks:    { sheet: 'Marks',    cols: ['id', 'key', 'period', 'value', 'at'] },
   settings: { sheet: 'Settings', cols: ['id', 'value'] }
 };
 var MAX_FAILS = 5, LOCK_MIN = 15, TOKEN_DAYS = 180;
@@ -31,13 +37,13 @@ function doPost(e) {
 }
 
 function doGet() {
-  var out = { ok: true, r: 'kao12 api', sheet: false };
+  var out = { ok: true, r: 'kao12 api', schema: SCHEMA, sheet: false };
   try { out.sheet = !!ss_().getId(); } catch (err) { out.e = String((err && err.message) || err); }   // เช็กว่าเว็บแอปเข้าถึงไฟล์ชีตได้
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function route_(a, p) {
-  if (a === 'status') return { hasPin: !!prop_('pinHash') && Date.now() > Number(prop_('resetUntil') || 0) };
+  if (a === 'status') return { hasPin: !!prop_('pinHash') && Date.now() > Number(prop_('resetUntil') || 0), schema: SCHEMA };
   if (a === 'pinSetup' || a === 'login') {
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try { return a === 'login' ? login_(p) : pinSetup_(p); } finally { lock.releaseLock(); }
@@ -93,19 +99,21 @@ function login_(p) {
 function resetPin() { props_().setProperties({ resetUntil: String(Date.now() + 36e5), tokens: '{}', fails: '0', lockUntil: '0' }); }
 
 /* ---------- อ่านเขียนชีต ---------- */
-function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+var SS_ = null;
+function ss_() { return SS_ || (SS_ = SpreadsheetApp.getActiveSpreadsheet()); }
 function colName_(c) { return c.split(':')[0]; }
 function colType_(c) { return c.split(':')[1] || 's'; }
+function header_(sh, names) {
+  sh.getRange(1, 1, sh.getMaxRows(), names.length).setNumberFormat('@');
+  sh.getRange(1, 1, 1, names.length).setValues([names]);
+  sh.setFrozenRows(1);
+}
 function sheet_(key) {
   var def = TABLES[key], sh = ss_().getSheetByName(def.sheet);
   if (!sh) sh = ss_().insertSheet(def.sheet);
   var names = def.cols.map(colName_);
   var have = sh.getLastColumn() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0] : [];
-  if (have.join('|') !== names.join('|')) {
-    sh.getRange(1, 1, sh.getMaxRows(), names.length).setNumberFormat('@');
-    sh.getRange(1, 1, 1, names.length).setValues([names]);
-    sh.setFrozenRows(1);
-  }
+  if (have.slice(0, names.length).join('|') !== names.join('|')) header_(sh, names);
   return sh;
 }
 function decode_(v, t) {
@@ -118,16 +126,21 @@ function encode_(v, t) {
   if (v === null || v === undefined) return '';
   if (t === 'l') return (v || []).join(',');
   if (t === 'b') return v ? 'true' : 'false';
-  return String(v);
+  var s = String(v);
+  return /^[=+]/.test(s) ? ' ' + s : s;      // กันข้อความที่ขึ้นต้นด้วย = หรือ + ถูกอ่านเป็นสูตร
 }
+/** อ่านทั้งแท็บในคำสั่งเดียว (หัวคอลัมน์ + ข้อมูล) เพื่อให้โหลดเร็ว */
 function readTable_(key) {
-  var def = TABLES[key], sh = sheet_(key), n = def.cols.length, last = sh.getLastRow(), out = [];
-  if (last < 2) return out;
-  var vals = sh.getRange(2, 1, last - 1, n).getDisplayValues();
-  for (var i = 0; i < vals.length; i++) {
-    if (vals[i][0] === '') continue;
+  var def = TABLES[key], names = def.cols.map(colName_), n = names.length, out = [];
+  var sh = ss_().getSheetByName(def.sheet);
+  if (!sh) { sheet_(key); return out; }
+  var vals = sh.getDataRange().getDisplayValues();
+  if (!vals.length || vals[0].slice(0, n).join('|') !== names.join('|')) header_(sh, names);
+  for (var i = 1; i < vals.length; i++) {
+    var row = vals[i];
+    if (!row[0]) continue;
     var o = {};
-    for (var c = 0; c < n; c++) o[colName_(def.cols[c])] = decode_(vals[i][c], colType_(def.cols[c]));
+    for (var c = 0; c < n; c++) o[names[c]] = decode_(c < row.length ? row[c] : '', colType_(def.cols[c]));
     out.push(o);
   }
   return out;
@@ -139,7 +152,7 @@ function loadAll_() {
     if (k !== 'settings') { out[k] = rows; return; }
     rows.forEach(function (r) { try { out.settings[r.id] = JSON.parse(r.value); } catch (e) { out.settings[r.id] = r.value; } });
   });
-  out.ts = Date.now();
+  out.ts = Date.now(); out.schema = SCHEMA;
   return out;
 }
 function save_(ops) {
@@ -149,7 +162,7 @@ function save_(ops) {
     ops.forEach(function (op) { if (op && TABLES[op.t] && op.id !== undefined && op.id !== '') (byT[op.t] = byT[op.t] || []).push(op); });
     Object.keys(byT).forEach(function (k) { applyOps_(k, byT[k]); });
   } finally { lock.releaseLock(); }
-  return { n: ops.length, ts: Date.now() };
+  return { n: ops.length, ts: Date.now(), schema: SCHEMA };
 }
 function applyOps_(key, ops) {
   var def = TABLES[key], sh = sheet_(key), n = def.cols.length, last = sh.getLastRow();
