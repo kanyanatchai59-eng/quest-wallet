@@ -70,7 +70,7 @@ const blank = () => { const o = { settings: {} }; TABLES.forEach(t => { o[t] = [
 let S = blank(), OUT = [], IDX = null, TOKEN = '', READY = false, D = {}, SRV = 0, VER = '', TM = null, LG = null, MF = null, TRY = null, QW = null;
 const setVer = v => { VER = v || ''; LS.set(K.ver, VER); };   // เลขรุ่นข้อมูลบน Sheet ที่ตรงกับข้อมูลในเครื่อง: ถ้ายังตรง เปิดแอปครั้งหน้าไม่ต้องโหลดใหม่
 let TAB = 'today', lastTab = '', sheetOpen = false, renderPending = false;
-let SHOW_RECS = false, RV_WS = null, RV_EDIT = null, W = null, PIN = null;
+let SHOW_RECS = false, RV_WS = null, RV_EDIT = null, RV_SEG = 'dash', W = null, PIN = null;
 
 async function api(a, p) {
   const body = JSON.stringify({ a: a, p: Object.assign({ token: TOKEN }, p || {}) });
@@ -508,9 +508,20 @@ function buildRecs() {
   if (si.over) add('season-over', 'info', 'ซีซัน 12 สัปดาห์นี้จบแล้ว', 'สรุปว่าอะไรได้ผล แล้วเลือกเรื่องจากคิวรอสำหรับ 12 สัปดาห์ถัดไป', '12 Week Year', { label: 'เริ่มซีซันใหม่', act: 'newseason' });
   if (act.length > c.maxActive) add('focus', 'warn', `กำลังทำ Active ${act.length} เรื่อง เกินที่ตั้งไว้ ${c.maxActive}`, 'เรื่องที่ใช้แรงเยอะทำพร้อมกันได้ไม่กี่เรื่อง ย้าย 1 เรื่องไปคิวรอ แล้วหยิบกลับมาซีซันหน้า', 'โฟกัส 1–3 เรื่องต่อซีซัน', { label: 'ไปหน้าเป้าหมาย', act: 'go', to: 'goals' });
   const y1 = addDays(t, -1), y2 = addDays(t, -2), hadDue = d => dueOn(d).filter(isCore).length > 0;
-  if (!movedOn(t) && !movedOn(y1) && !movedOn(y2) && (hadDue(y1) || hadDue(y2))) add('nomove', 'risk', 'ไม่ได้ขยับมา 2 วันแล้ว', 'ไม่ต้องรอให้มีแรง เลือกเวอร์ชันย่อ 1 อย่างแล้วทำเลยตอนนี้', 'Raw action · ย่อแต่ไม่เลิก', { label: 'เลือกแบบย่อ', act: 'raw' });
+  // เตือนเมื่อขาด: รวมเป็นการ์ดเดียว (รายละเอียดรายเรื่องอยู่ที่แถวของแต่ละอย่างและในแดชบอร์ด)
+  const hal = habitAlerts().filter(x => x.unit === 'w' || x.n >= 2 || x.today);
+  if (hal.length) {
+    const rs = hal.some(x => x.restart), rp = hal.some(x => x.unit === 'd' && x.n >= 2), only1 = hal.filter(x => x.unit === 'd').length > 0 && !rp;
+    const items = hal.slice(0, 5).map(x => `${x.a.name} (${x.unit === 'w' ? 'ไม่ครบ ' + x.n + ' สัปดาห์' : x.restart ? x.gap + ' วัน' : x.n + ' ' + x.u})`).join(' · ') + (hal.length > 5 ? ' และอีก ' + (hal.length - 5) + ' เรื่อง' : '');
+    const tip = rs ? `เรื่องที่ขาดต่อเนื่องครบ ${RESTART_DAYS} วันให้เริ่มใหม่ด้วยขนาดที่เล็กลง ที่เหลือทำให้ได้วันนี้ก่อน`
+      : rp ? 'ขาด 1 ครั้งไม่กระทบการสร้างนิสัย แต่ขาดซ้ำติดกันอยู่นอกขอบเขตที่มีหลักฐาน วันนี้ทำให้ได้ก่อน ทำบางส่วนก็ยังดีกว่าขาด'
+      : only1 ? 'ขาด 1 ครั้งยังไม่กระทบการสร้างนิสัย สิ่งที่ต้องกันคือขาดซ้ำ กลับมาทำวันนี้'
+      : 'เป้ารายสัปดาห์ที่ไม่ครบมักมาจากไม่ได้กำหนดวันไว้ก่อน เลือกวันของสัปดาห์นี้ตั้งแต่ต้นสัปดาห์';
+    add('miss', hal.some(x => x.lvl === 'risk') ? 'risk' : 'warn', `ขาดอยู่ ${hal.length} เรื่อง`, items + ' — ' + tip, 'Lally et al., 2010 · Milkman et al., 2021', { label: 'ดูแดชบอร์ด', act: 'go', to: 'review', seg: 'dash' });
+  }
+  if (!hal.length && !movedOn(t) && !movedOn(y1) && !movedOn(y2) && (hadDue(y1) || hadDue(y2))) add('nomove', 'risk', 'ไม่ได้ขยับมา 2 วันแล้ว', 'ไม่ต้องรอให้มีแรง เลือกเวอร์ชันย่อ 1 อย่างแล้วทำเลยตอนนี้', 'Raw action · ย่อแต่ไม่เลิก', { label: 'เลือกแบบย่อ', act: 'raw' });
   const dow = parse(t).getDay(), hasRv = ws => S.reviews.some(r => r.id === ws), wkHas = ws => { const s = weekStats(ws); return s.due > 0 || s.moved.some(Boolean); };
-  if ((dow === 6 || dow === 0) && !hasRv(cur) && wkHas(cur)) add('review', 'info', 'ถึงเวลาทบทวนสัปดาห์ ใช้ 10 นาที', 'สามคำถาม: ทำอะไรได้ตามแผน อะไรดีกว่าที่คิด อะไรจะทำต่างไปสัปดาห์หน้า', 'Weekly reflection', { label: 'เริ่มทบทวน', act: 'go', to: 'review' });
+  if ((dow === 6 || dow === 0) && !hasRv(cur) && wkHas(cur)) add('review', 'info', 'ถึงเวลาทบทวนสัปดาห์ ใช้ 10 นาที', 'สามคำถาม: ทำอะไรได้ตามแผน อะไรดีกว่าที่คิด อะไรจะทำต่างไปสัปดาห์หน้า', 'Weekly reflection', { label: 'เริ่มทบทวน', act: 'go', to: 'review', seg: 'week' });
   else if (dow >= 1 && dow <= 3 && !hasRv(last) && wkHas(last)) add('review-last', 'info', 'สัปดาห์ก่อนยังไม่ได้ทบทวน', 'ใช้ 10 นาทีตอบสามคำถาม ก่อนสัปดาห์นี้จะเดินไปไกล', 'Weekly reflection', { label: 'ทบทวนสัปดาห์ก่อน', act: 'wk', ws: last });
   act.forEach(g => {
     const p = goalPace(g);
@@ -567,7 +578,7 @@ function recsHTML() {
   const R = buildRecs(); if (!R.length) return '';
   const show = SHOW_RECS ? R : R.slice(0, 3);
   let h = `<div class="sec-h"><h2>คำแนะนำ</h2>${R.length > 3 ? `<button class="btn ghost sm" data-act="recmore">${SHOW_RECS ? 'ย่อ' : 'ดูอีก ' + (R.length - 3) + ' ข้อ'}</button>` : ''}</div>`;
-  h += show.map(r => `<article class="card rec ${r.tone}"><b>${esc(r.title)}</b><p>${esc(r.body)}</p><div class="row">${r.cta ? `<button class="btn sm pri" data-act="${r.cta.act}"${r.cta.id ? ` data-id="${r.cta.id}"` : ''}${r.cta.to ? ` data-to="${r.cta.to}"` : ''}${r.cta.ws ? ` data-ws="${r.cta.ws}"` : ''}>${esc(r.cta.label)}</button>` : ''}<button class="btn sm ghost" data-act="recx" data-id="${r.id}">ซ่อนวันนี้</button><span class="src">${esc(r.src)}</span></div></article>`).join('');
+  h += show.map(r => `<article class="card rec ${r.tone}"><b>${esc(r.title)}</b><p>${esc(r.body)}</p><div class="row">${r.cta ? `<button class="btn sm pri" data-act="${r.cta.act}"${r.cta.id ? ` data-id="${r.cta.id}"` : ''}${r.cta.to ? ` data-to="${r.cta.to}"` : ''}${r.cta.ws ? ` data-ws="${r.cta.ws}"` : ''}${r.cta.seg ? ` data-seg="${r.cta.seg}"` : ''}>${esc(r.cta.label)}</button>` : ''}<button class="btn sm ghost" data-act="recx" data-id="${r.id}">ซ่อนวันนี้</button><span class="src">${esc(r.src)}</span></div></article>`).join('');
   return h;
 }
 
@@ -583,24 +594,24 @@ const askOf = a => String(a.ask || '').split(',').filter(k => ASKS[k]);
 const hasExtra = a => !!trim(a.rate) || askOf(a).length > 0;
 const rateTxt = (a, e) => { const r = e ? e.rows.map(l => num(l.rate)).filter(Boolean) : []; return r.length && trim(a.rate) ? ' · ' + esc(a.rate) + ' ' + fmtN(avg(r)) + '/5' : ''; };
 function actRow(a, done) {
-  const e = done[a.id], k = kindOf(a), p = ptsOf(a, e), cls = p >= 1 ? 'is-full' : p > 0 ? 'is-mini' : '', nm = esc(a.name);
+  const e = done[a.id], k = kindOf(a), p = ptsOf(a, e), cls = p >= 1 ? 'is-full' : p > 0 ? 'is-mini' : '', nm = esc(a.name), miss = p > 0 || !isCore(a) ? '' : missChip(a);
   if (k === 'time') {
     const run = !!TM && TM.aid === a.id, tg = num(a.mins), m = e ? e.mins : 0, nx = lastNext(a), ses = e ? e.rows.filter(l => l.level === 'time').length : 0;
     return `<li class="act k-time ${p >= 1 ? 'is-full' : ''}">
       <button class="chk tmb${run ? ' run' : ''}" data-act="tm" data-id="${a.id}" aria-label="${run ? 'หยุดจับเวลา' : 'เริ่มจับเวลา'}: ${nm}">${run ? I.stop : I.play}</button>
-      <button class="act-txt" data-act="alog" data-id="${a.id}" aria-label="ดูประวัติ: ${nm}"><b>${nm}</b><small>${run ? `กำลังจับเวลา <span class="num" data-tm>${clock(Date.now() - TM.t0)}</span> · ` : ''}${fmtN(m)}${tg ? ' / ' + fmtN(tg) : ''} นาที${ses > 1 ? ' · ' + ses + ' รอบ' : ''}${e && e.mini && p < 1 ? ' · ทำแบบย่อแล้ว' : ''}${rateTxt(a, e)}</small>${nx ? `<small class="nx">ต่อจากครั้งก่อน: ${esc(nx)}</small>` : ''}<span class="bar thin" style="--p:${Math.round(p * 100)}"><i class="fill"></i></span></button>
+      <button class="act-txt" data-act="alog" data-id="${a.id}" aria-label="ดูประวัติ: ${nm}"><b>${nm}</b><small>${run ? `กำลังจับเวลา <span class="num" data-tm>${clock(Date.now() - TM.t0)}</span> · ` : ''}${fmtN(m)}${tg ? ' / ' + fmtN(tg) : ''} นาที${ses > 1 ? ' · ' + ses + ' รอบ' : ''}${e && e.mini && p < 1 ? ' · ทำแบบย่อแล้ว' : ''}${rateTxt(a, e)}</small>${nx ? `<small class="nx">ต่อจากครั้งก่อน: ${esc(nx)}</small>` : ''}${miss}<span class="bar thin" style="--p:${Math.round(p * 100)}"><i class="fill"></i></span></button>
       <button class="mini-btn" data-act="addmins" data-id="${a.id}">+ นาที</button></li>`;
   }
   if (k === 'wake') {
     const tg = a.at || '05:50', st = e ? (e.full ? (hm(e.at) <= hm(tg) ? 'ตรงเป้า' : 'ทันช่วงผ่อน') : 'ช้ากว่าเป้า นับครึ่งคะแนน') : '';
     return `<li class="act ${cls}"><button class="chk" data-act="tog" data-id="${a.id}" aria-pressed="${!!e}" aria-label="${e ? 'แก้เวลาตื่น' : 'ตื่นแล้ว'}: ${nm}">${I.check}</button>
-      <div class="act-txt"><b>${nm}</b><small>${e ? 'ตื่น ' + esc(e.at) + ' น. · ' + st : 'เป้า ' + esc(tg) + ' น.' + (num(a.grace) ? ' ไม่เกิน ' + hmAdd(tg, a.grace) + ' น. ยังนับว่าผ่าน' : '')}</small></div>
+      <div class="act-txt"><b>${nm}</b><small>${e ? 'ตื่น ' + esc(e.at) + ' น. · ' + st : 'เป้า ' + esc(tg) + ' น.' + (num(a.grace) ? ' ไม่เกิน ' + hmAdd(tg, a.grace) + ' น. ยังนับว่าผ่าน' : '')}</small>${miss}</div>
       ${e ? '' : `<button class="btn sm pri" data-act="tog" data-id="${a.id}">ตื่นแล้ว</button>`}</li>`;
   }
   if (k === 'journal') {
     const tx = e && e.rows[0] ? trim(e.rows[0].note) : '';
     return `<li class="act ${cls}"><button class="chk" data-act="tog" data-id="${a.id}" aria-pressed="${!!e}" aria-label="เขียน: ${nm}">${I.check}</button>
-      <button class="act-txt" data-act="${e ? 'alog' : 'tog'}" data-id="${a.id}"><b>${nm}</b>${tx ? `<small>${esc(tx.slice(0, 70))}${tx.length > 70 ? '…' : ''}</small>` : '<small>เขียนในแอป ย้อนอ่านได้</small>'}</button>
+      <button class="act-txt" data-act="${e ? 'alog' : 'tog'}" data-id="${a.id}"><b>${nm}</b>${tx ? `<small>${esc(tx.slice(0, 70))}${tx.length > 70 ? '…' : ''}</small>` : '<small>เขียนในแอป ย้อนอ่านได้</small>'}${miss}</button>
       ${e ? '' : `<button class="btn sm" data-act="tog" data-id="${a.id}">เขียน</button>`}</li>`;
   }
   if (k === 'count') {
@@ -611,7 +622,7 @@ function actRow(a, done) {
   const lv = e ? (e.full ? 'full' : e.mini ? 'mini' : '') : '';
   return `<li class="act ${lv ? 'is-' + lv : ''}">
     <button class="chk" data-act="tog" data-id="${a.id}" aria-pressed="${lv === 'full'}" aria-label="ทำครบ: ${nm}">${I.check}</button>
-    <div class="act-txt"><b>${nm}</b>${a.mini ? `<small>ย่อ: ${esc(a.mini)}</small>` : ''}${lv === 'full' && rateTxt(a, e) ? `<small>${rateTxt(a, e).slice(3)}</small>` : ''}</div>
+    <div class="act-txt"><b>${nm}</b>${a.mini ? `<small>ย่อ: ${esc(a.mini)}</small>` : ''}${lv === 'full' && rateTxt(a, e) ? `<small>${rateTxt(a, e).slice(3)}</small>` : ''}${miss}</div>
     ${a.mini ? `<button class="mini-btn" data-act="mini" data-id="${a.id}" aria-pressed="${lv === 'mini'}">${lv === 'mini' ? 'ทำแบบย่อแล้ว' : 'ทำแบบย่อ'}</button>` : ''}</li>`;
 }
 function nextMs(gid) { return S.milestones.filter(m => m.goalId === gid && !m.doneAt).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : num(a.rank) - num(b.rank))[0] || null; }
@@ -869,6 +880,98 @@ function saveWizard() {
   if (!wasNow && TAB !== 'goals') go('goals');
 }
 
+/* ---------- แดชบอร์ด: ติดตามนิสัยรายวัน และเตือนเมื่อขาด ----------
+   เกณฑ์เตือนอิงงานวิจัยเรื่องการสร้างนิสัย (รายการอยู่ท้ายแดชบอร์ด)
+   ขาด 1 ครั้ง  = ยังไม่กระทบการสร้างนิสัย แต่ครั้งถัดไปคือจุดที่ต้องกลับมา -> เตือนให้ทำวันนี้
+   ขาด 2 ครั้งติด = เกินจากที่มีหลักฐานว่าไม่กระทบ -> เตือนแรง   ขาด 7 วัน = ให้เริ่มใหม่ด้วยขนาดที่เล็กลง
+   (งานวิจัยไม่ได้ให้ตัวเลขวันสำหรับสองเกณฑ์หลัง เป็นเกณฑ์ที่แอปตั้งเอง) */
+const HABIT_MARK = 66;       // เวลาเฉลี่ยจนพฤติกรรมเป็นอัตโนมัติ (Lally et al., 2010; ช่วง 18–254 วัน) ใช้เป็นหมุด ไม่ใช่เส้นชัย
+/* สถานะของ action ในวันหนึ่ง: full ทำครบ / part ทำบางส่วน / miss ขาด / today วันนี้ยังไม่ทำ / off ไม่ใช่วันนัด / pre ก่อนเริ่มหรืออนาคต */
+const startOf = a => { const g = goalOf(a.goalId), s = a.createdAt || '', gs = (g && g.startedAt) || ''; return gs > s ? gs : s; };
+function dayState(a, d) {
+  const t = TODAY(); if (d > t || startOf(a) > d) return 'pre';
+  const e = doneOn(d)[a.id];
+  if (kindOf(a) === 'count') return e && e.full ? 'full' : 'off';
+  if ((a.days || []).indexOf(parse(d).getDay()) < 0) return 'off';
+  const p = ptsOf(a, e);
+  return p >= 1 ? 'full' : p > 0 ? 'part' : d === t ? 'today' : 'miss';
+}
+function habitStat(a) {
+  const t = TODAY(), mk = a.id + t, memo = idx().hs || (idx().hs = {}); if (memo[mk]) return memo[mk];
+  const k = kindOf(a), st = startOf(a), o = { cells: [], missRun: 0, missSince: '', dueToday: false, streak: 0, done: 0, due28: 0, hit28: 0, rate28: null, mins7: 0, goal7: 0, weeks: [], missWeeks: 0 };
+  for (let i = 27; i >= 0; i--) { const d = addDays(t, -i), s = dayState(a, d); o.cells.push({ d: d, s: s }); if (s === 'full' || s === 'part' || s === 'miss') { o.due28++; if (s !== 'miss') o.hit28++; } }
+  o.rate28 = o.due28 ? o.hit28 / o.due28 : null;
+  const days = {}; (idx().byAct[a.id] || []).forEach(l => { days[l.date] = 1; });
+  o.done = Object.keys(days).filter(d => ptsOf(a, doneOn(d)[a.id]) > 0).length;
+  if (k === 'count') {
+    const per = Math.max(1, num(a.perWeek) || 1), cur = monday(t);
+    for (let i = 7; i >= 0; i--) { const ws = addDays(cur, -7 * i); if (addDays(ws, 6) < (st || t)) continue; o.weeks.push({ ws: ws, n: weekCount(a, ws), per: per, cur: i === 0, partial: ws < st }); }
+    for (let i = o.weeks.length - 2; i >= 0 && !o.weeks[i].partial && o.weeks[i].n < per; i--) o.missWeeks++;
+    return (memo[mk] = o);
+  }
+  const s0 = dayState(a, t); o.dueToday = s0 !== 'off' && s0 !== 'pre';
+  // ขาดติดกัน: ไล่ย้อนจากเมื่อวาน นับเฉพาะวันที่นัดไว้ จนเจอวันที่ทำ (ถ้าวันนี้ทำแล้ว = 0)
+  if (s0 !== 'full' && s0 !== 'part') for (let d = addDays(t, -1), i = 0; i < 400; d = addDays(d, -1), i++) { const s = dayState(a, d); if (s === 'pre') break; if (s === 'off') continue; if (s === 'miss') { o.missRun++; o.missSince = d; } else break; }
+  // ทำติดกัน: วันที่ไม่ได้นัดและวันนี้ที่ยังไม่ทำ ไม่ตัดสาย
+  for (let d = t, i = 0; i < 400; d = addDays(d, -1), i++) { const s = dayState(a, d); if (s === 'pre') break; if (s === 'off' || s === 'today') continue; if (s === 'miss') break; o.streak++; }
+  if (k === 'time') for (let i = 0; i < 7; i++) { const d = addDays(t, -i), s = dayState(a, d), e = doneOn(d)[a.id]; if (e) o.mins7 += e.mins; if (s !== 'off' && s !== 'pre') o.goal7 += num(a.mins); }
+  return (memo[mk] = o);
+}
+const habits = () => { const out = []; scored().forEach(g => actsOf(g.id).forEach(a => out.push(a))); return out; };
+const RESTART_DAYS = 7;      // ขาดต่อเนื่องครบกี่วันปฏิทินจึงแนะนำให้เริ่มใหม่ด้วยขนาดที่เล็กลง (เกณฑ์ของแอป ไม่ใช่ตัวเลขจากงานวิจัย)
+function habitAlerts() {
+  const out = [], t = TODAY();
+  habits().forEach(a => {
+    const h = habitStat(a), k = kindOf(a);
+    if (k === 'count') { if (h.missWeeks) out.push({ a: a, lvl: h.missWeeks >= 2 ? 'risk' : 'warn', n: h.missWeeks, unit: 'w' }); return; }
+    if (!h.missRun) return;
+    const gap = diffDays(h.missSince, t);
+    out.push({ a: a, lvl: h.missRun >= 2 ? 'risk' : 'warn', n: h.missRun, unit: 'd', u: (a.days || []).length >= 7 ? 'วัน' : 'ครั้ง', gap: gap, restart: h.missRun >= 2 && gap >= RESTART_DAYS, today: h.dueToday, part: k === 'time' ? ' ทำบางส่วนก็นับ' : k === 'wake' ? ' ตื่นช้ากว่าเป้าก็ยังนับครึ่ง' : k === 'check' && trim(a.mini) ? ' ทำแบบย่อก็นับ' : '' });
+  });
+  return out.sort((x, y) => ((y.lvl === 'risk') - (x.lvl === 'risk')) || (y.n - x.n));
+}
+const alertText = x => x.unit === 'w' ? `ไม่ครบเป้ามา ${x.n} สัปดาห์${x.n >= 2 ? 'ติด ลดจำนวนครั้งลงให้ทำได้จริงก่อน แล้วค่อยเพิ่ม' : ' สัปดาห์นี้ลงวันไว้ล่วงหน้า'}`
+  : x.n === 1 ? `ขาดครั้งล่าสุด 1 ครั้ง ยังไม่กระทบการสร้างนิสัย ${x.today ? 'กลับมาทำวันนี้' : 'รอบถัดไปอย่าขาดซ้ำ'}`
+  : x.restart ? `ขาดต่อเนื่องมา ${x.gap} วัน เริ่มใหม่ด้วยขนาดที่เล็กลงจนทำได้ทุกครั้ง`
+  : `ขาด ${x.n} ${x.u}ติด ${x.today ? 'วันนี้' : 'รอบถัดไป'}ทำให้ได้ก่อน${x.part}`;
+const missChip = a => { if (kindOf(a) === 'count') return ''; const h = habitStat(a), n = h.missRun; return n ? `<small class="${n >= 2 ? 't-risk' : 't-warn'}">${n === 1 ? 'ขาดครั้งล่าสุด กลับมาทำวันนี้' : 'ขาด ' + n + ((a.days || []).length >= 7 ? ' วัน' : ' ครั้ง') + 'ติด'}</small>` : ''; };
+const segHTML = () => `<div class="segc" role="tablist"><button role="tab" data-act="seg" data-s="dash" aria-selected="${RV_SEG !== 'week'}">แดชบอร์ด</button><button role="tab" data-act="seg" data-s="week" aria-selected="${RV_SEG === 'week'}">ทบทวนสัปดาห์</button></div>`;
+function habitRow(a) {
+  const h = habitStat(a), k = kindOf(a), t = TODAY(), u = (a.days || []).length >= 7 ? 'วัน' : 'ครั้ง';
+  const chip = k === 'count' ? (h.missWeeks ? `<span class="chip ${h.missWeeks >= 2 ? 'risk' : 'warn'}">ไม่ครบ ${h.missWeeks} สัปดาห์</span>` : '')
+    : h.missRun ? `<span class="chip ${h.missRun >= 2 ? 'risk' : 'warn'}">ขาด ${h.missRun} ${u}${h.missRun >= 2 ? 'ติด' : ''}</span>` : h.streak >= 2 ? `<span class="chip good">ติด ${h.streak} ${u}</span>` : '';
+  const meta = [];
+  if (k !== 'count' && h.rate28 != null) meta.push(`28 วัน ${pc(h.rate28)} (${h.hit28}/${h.due28})`);
+  if (k === 'time') meta.push(`7 วัน ${fmtDur(h.mins7)}${h.goal7 ? ' จาก ' + fmtDur(h.goal7) : ''}`);
+  if (k === 'count') meta.push(`ทำมาแล้ว ${h.done} ครั้ง`);
+  return `<button class="hb" data-act="alog" data-id="${a.id}" aria-label="ดูประวัติ: ${esc(a.name)}"><span class="hb-h"><b>${esc(a.name)}</b>${chip}</span>
+    <span class="cells">${h.cells.map((c, i) => `<i class="c-${c.s}${c.d === t ? ' now' : ''}${i && parse(c.d).getDay() === 1 ? ' wk' : ''}" title="${fmt(c.d)}"></i>`).join('')}</span>
+    ${k === 'count' ? `<span class="wks">${h.weeks.map(w => `<i class="${w.n >= w.per ? 'ok' : w.cur || w.partial ? 'cur' : 'no'}" title="สัปดาห์ ${fmt(w.ws)}">${w.n}/${w.per}</i>`).join('')}</span>` : ''}
+    ${meta.length ? `<small>${meta.join(' · ')}</small>` : ''}
+    ${k === 'count' ? '' : `<span class="mark"><span class="bar thin" style="--p:${Math.min(100, Math.round(h.done / HABIT_MARK * 100))}"><i class="fill"></i></span><em>ทำมาแล้ว ${h.done} วัน · หมุด ${HABIT_MARK} วัน (ช่วงจริง 18–254)</em></span>`}</button>`;
+}
+function viewDash() {
+  const t = TODAY(), done = doneOn(t), core = dueOn(t).filter(isCore), doneN = core.filter(a => ptsOf(a, done[a.id]) >= 1).length, wk = weekStats(monday(t)), al = habitAlerts(), hs = habits();
+  let h = `<div class="tiles"><div class="tile"><b class="num">${doneN}/${core.length}</b><span>วันนี้ทำครบ</span></div><div class="tile"><b class="num">${pc(wk.score)}</b><span>สัปดาห์นี้ตามแผน</span></div>
+    <div class="tile ${al.some(x => x.lvl === 'risk') ? 'risk' : al.length ? 'warn' : 'good'}"><b class="num">${al.length}</b><span>${al.length ? 'เรื่องที่ขาดอยู่' : 'ไม่มีเรื่องที่ขาด'}</span></div></div>`;
+  if (!hs.length) return h + '<div class="card hint">ยังไม่มีสิ่งที่ทำประจำ เพิ่มเป้าหมายพร้อมสิ่งที่จะทำรายวันก่อน แดชบอร์ดจะเริ่มนับให้</div>' + moneyCards();
+  if (al.length) h += `<div class="sec-h"><h2>ต้องดู</h2><small>ขาด 1 = เตือน · ขาด 2 ติด = เตือนแรง</small></div><div class="card"><ul class="als">${al.map(x => `<li class="${x.lvl}"><i></i><div><b>${esc(x.a.name)}</b><small>${alertText(x)}</small></div></li>`).join('')}</ul></div>`;
+  h += `<div class="sec-h"><h2>ติดตามรายวัน</h2><small>28 วันล่าสุด แตะเพื่อดูประวัติ</small></div>`;
+  scored().forEach(g => { const list = actsOf(g.id); if (!list.length) return; h += `<div class="card hbs" style="--c:${hue(g)}"><div class="g-label"><i class="dot"></i>${esc(g.name)}${g.mode === 'routine' ? '<span class="tag">กิจวัตร</span>' : ''}</div>${list.map(habitRow).join('')}</div>`; });
+  h += `<div class="legend"><span><span class="cells"><i class="c-full"></i></span>ทำครบ</span><span><span class="cells"><i class="c-part"></i></span>ทำบางส่วน</span><span><span class="cells"><i class="c-miss"></i></span>ขาด</span><span><span class="cells"><i class="c-off"></i></span>ไม่ใช่วันนัด</span><span><span class="cells"><i class="c-today now"></i></span>วันนี้</span></div>`;
+  const ms = S.milestones.filter(m => !m.doneAt && goalOf(m.goalId) && goalOf(m.goalId).status === 'now').sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).slice(0, 5);
+  if (ms.length) h += `<div class="sec-h"><h2>ขั้นงานถัดไป</h2></div><div class="card"><ul class="acts">${ms.map(m => `<li class="act"><button class="act-txt" data-act="goal" data-id="${m.goalId}"><b>${esc(m.name)}</b><small class="${m.due && m.due < t ? 't-risk' : ''}">${esc(goalOf(m.goalId).name)}${m.due ? ' · ครบกำหนด ' + fmt(m.due) + ' · ' + msDue(m) : ' · ไม่ได้กำหนดวัน'}</small></button></li>`).join('')}</ul></div>`;
+  h += moneyCards();
+  h += `<details class="card reread"><summary>เกณฑ์เตือนมาจากงานวิจัยอะไร</summary><ul class="src-list" style="margin-top:8px">
+    <li><b>ขาด 1 ครั้งไม่กระทบการสร้างนิสัย</b> แต่คนที่ทำไม่สม่ำเสมอมากสร้างนิสัยไม่สำเร็จ — Lally, van Jaarsveld, Potts &amp; Wardle (2010), European Journal of Social Psychology</li>
+    <li><b>กลับมาหลังขาด</b> ในการทดลองกับสมาชิกยิมกว่า 60,000 คน วิธีที่ได้ผลดีที่สุดคือรางวัลเล็กน้อยเมื่อกลับมาหลังขาด 1 ครั้ง — Milkman et al. (2021), Nature</li>
+    <li><b>หมุด 66 วัน</b> คือเวลาเฉลี่ยจนพฤติกรรมเป็นอัตโนมัติ ช่วงจริงกว้าง 18–254 วัน (Lally et al., 2010) งานทบทวน 20 การศึกษาได้ค่ากลาง 59–66 วัน ค่าเฉลี่ย 106–154 วัน ช่วง 4–335 วัน — Singh et al. (2024), Healthcare จึงเป็นหมุดบอกระยะ ไม่ใช่เส้นชัย</li>
+    <li><b>ออกกำลังกาย</b> อย่างน้อย 4 ครั้งต่อสัปดาห์ต่อเนื่อง 6 สัปดาห์ คือขั้นต่ำที่พบว่าเกิดเป็นนิสัย — Kaushal &amp; Rhodes (2015), Journal of Behavioral Medicine</li>
+    <li><b>เกณฑ์ขาด 2 ครั้งติด และขาดต่อเนื่อง ${RESTART_DAYS} วัน</b> เป็นเกณฑ์ที่แอปตั้งเอง งานวิจัยข้างต้นไม่ได้ระบุจำนวนวันที่ถือว่าหลุด</li>
+    <li><b>ข้อจำกัด</b> งานที่อ้างข้างต้นศึกษาพฤติกรรมสุขภาพและการออกกำลังกาย ไม่ได้ทดลองกับการเรียนภาษาหรือการทำวิจัย วันที่ทำบางส่วนแอปนับว่าไม่ขาด</li></ul></details>`;
+  return h;
+}
+
 /* ---------- หน้า: ทบทวน ---------- */
 const QS = [['good', 'สัปดาห์นี้ทำอะไรได้ตามที่ตั้งใจ ผลเป็นอย่างไร'], ['better', 'อะไรทำได้ดีกว่าที่คิด จะทำซ้ำอย่างไร'], ['change', 'อะไรยังไม่ดี สัปดาห์หน้าจะทำต่างจากเดิมอย่างไร']];
 function weekSummary(ws) {
@@ -913,8 +1016,8 @@ function chart12(sel) {
   }
   return s + '</svg>';
 }
-function viewReview() {
-  if (!S.goals.length) return viewEmpty();
+function viewReview() { return S.goals.length ? segHTML() + (RV_SEG === 'week' ? viewWeek() : viewDash()) : viewEmpty(); }
+function viewWeek() {
   const t = TODAY(), cur = monday(t), si = seasonInfo(), ws = RV_WS || cur, st = weekStats(ws), wk = Math.floor(diffDays(si.s, ws) / 7) + 1;
   const rv = S.reviews.find(r => r.id === ws), editing = !rv || RV_EDIT === ws;
   const firstLog = S.logs.concat(S.wins).reduce((m, r) => r.date && r.date < m ? r.date : m, si.s), minWs = monday(firstLog);
@@ -1052,7 +1155,8 @@ function settingsHTML() {
       <li><b>Raw action · ตัวฉันปลายทาง</b> คลิปช่วงคั่นกลางระหว่างตัวเองสองเวอร์ชัน</li>
       <li><b>คิวรอ · Active/Passive · ไม่เกิน 3 เรื่อง · ย่อแต่ไม่เลิก</b> คลิปสนใจหลายอย่างแต่ไม่ได้เริ่ม</li>
       <li><b>หยิบแค่ 1 · เสพอย่างมีเป้า</b> คลิปกับดักพัฒนาตัวเองแบบปลอม</li>
-      <li><b>จับเวลา · นับครั้ง · กิจวัตร · ขั้นงาน · กติกาเงิน · ลองสิ่งใหม่</b> วิธีบันทึกที่เจ้าของแอปเลือกเองรายข้อ</li></ul></div>
+      <li><b>จับเวลา · นับครั้ง · กิจวัตร · ขั้นงาน · กติกาเงิน · ลองสิ่งใหม่</b> วิธีบันทึกที่เจ้าของแอปเลือกเองรายข้อ</li>
+      <li><b>เกณฑ์เตือนเมื่อขาด · หมุด 66 วัน</b> Lally et al. (2010) · Milkman et al. (2021) · Singh et al. (2024) รายละเอียดอยู่ท้ายแดชบอร์ด</li></ul></div>
     <div class="row"><button class="btn sm" data-act="exportjson">คัดลอกข้อมูลทั้งหมด (JSON)</button>${API ? '<button class="btn sm" data-act="logout">ออกจากระบบเครื่องนี้</button>' : ''}<button class="btn sm danger" data-act="clearall">ล้างข้อมูลทั้งหมด</button></div>
     <p class="hint"><a href="../" style="color:var(--accent)">เปิด Quest Wallet</a></p>`;
 }
@@ -1147,7 +1251,8 @@ const ACT = {
   sync() { if (hasMoney()) Qw.refresh(true); if (!API) return toast('โหมดในเครื่อง ยังไม่ได้เชื่อม Google Sheet'); toast('กำลังซิงก์…'); Store.fresh = true; Store.load(); },
   settings() { openSheet(settingsHTML()); },
   add() { openSheet(addHTML()); },
-  go(d) { if (sheetOpen) hideSheet(); go(d.to); },
+  go(d) { if (sheetOpen) hideSheet(); if (d.seg) RV_SEG = d.seg; go(d.to); },
+  seg(d) { RV_SEG = d.s === 'week' ? 'week' : 'dash'; render(); $('#view').scrollTop = 0; },
   focus(d) { hideSheet(); go(d.to); const el = $('#' + d.el); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } },
   tog(d) {
     const a = actOf(d.id); if (!a) return;
@@ -1224,7 +1329,7 @@ const ACT = {
   wadd() { collect(); W.acts.push(newAct()); drawWizard(true); },
   wdel(d) { collect(); W.acts.splice(+d.i, 1); drawWizard(true); },
   wday(d, b) { const a = W.acts[+d.i], n = +d.d, i = a.days.indexOf(n); if (i < 0) a.days.push(n); else a.days.splice(i, 1); b.setAttribute('aria-pressed', String(i < 0)); },
-  wk(d) { RV_WS = d.ws; RV_EDIT = null; if (sheetOpen) hideSheet(); if (TAB !== 'review') go('review'); else render(); },
+  wk(d) { RV_WS = d.ws; RV_EDIT = null; RV_SEG = 'week'; if (sheetOpen) hideSheet(); if (TAB !== 'review') go('review'); else render(); },
   rvedit(d) { RV_EDIT = d.ws; render(); },
   copysum(d) { copy(sumText(d.ws)); },
   ldone(d) { const x = S.learn.find(r => r.id === d.id); if (!x) return; Store.put('learn', Object.assign({}, x, { doneDate: TODAY() })); addWin('ลงมือจากที่เสพ: ' + x.pick, x.goalId); render(); toast('นับเป็น small win ของวันนี้แล้ว'); },

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* อัปเดตอัตโนมัติ: ถ้าบน GitHub มีรุ่นใหม่กว่าหน้าที่เครื่องจำไว้ ให้เปิดหน้ารุ่นใหม่เอง (ไม่ทำตอนมีแผ่นกรอกข้อมูลเปิดอยู่) */
-(function(){var B='20261216h';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
+(function(){var B='20261216i';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
 </script>
 <title>เป้า 2027</title>
 <meta name="description" content="วางแผนเป้าหมายเป็นรอบ 12 สัปดาห์ แตกเป็นสิ่งที่ทำรายวัน ติดตามผล ทบทวนรายสัปดาห์ และรับคำแนะนำอัตโนมัติ">
@@ -319,6 +319,51 @@ button.act-txt{border:0;background:none;text-align:left;padding:0;display:block}
 .pinmsg{min-height:22px;color:var(--risk);font-size:13.5px}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
 .pinpad button{height:60px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font:600 22px var(--display);display:grid;place-items:center}
+.segc{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);border-radius:12px;padding:3px}
+.segc button{border:0;background:none;border-radius:9px;min-height:38px;font-weight:600;font-size:14px;color:var(--muted)}
+.segc button[aria-selected=true]{background:var(--surface);color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 10px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-size:22px;line-height:1.2;font-family:var(--head,var(--body))}
+.tile span{font-size:11.5px;color:var(--muted);line-height:1.3}
+.tile.risk{border-color:var(--risk)}.tile.risk b{color:var(--risk)}.tile.warn{border-color:var(--warn)}.tile.warn b{color:var(--warn)}.tile.good b{color:var(--good)}
+.als{list-style:none;margin:0;padding:0}
+.als li{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+.als li+li{border-top:1px solid var(--line)}
+.als i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--warn)}
+.als .risk i{background:var(--risk)}
+.als b{display:block;font-weight:600}
+.als small{display:block;color:var(--muted);font-size:12.5px}
+.als .risk small{color:var(--risk)}
+.hbs{padding-top:12px;padding-bottom:6px}
+.hb{display:block;width:100%;border:0;background:none;text-align:left;padding:10px 0;color:inherit}
+.hb+.hb{border-top:1px solid var(--line)}
+.hb-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.hb-h b{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.hb small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+.cells{display:grid;grid-template-columns:repeat(28,1fr);gap:2px}
+.cells i{height:16px;border-radius:3px;background:transparent;box-sizing:border-box}
+.cells .c-full{background:var(--good)}
+.cells .c-part{background:linear-gradient(0deg,var(--mark) 50%,var(--line) 50%)}
+.cells .c-miss{background:var(--risk-soft);border:1.5px solid var(--risk)}
+.cells .c-off{background:var(--muted);opacity:.35;height:6px;align-self:center}
+.cells .c-today{border:1.5px dashed var(--muted)}
+.cells .c-pre{background:var(--line);opacity:.35;height:2px;align-self:center}
+.cells .now{outline:2px solid var(--ink);outline-offset:1px}
+.wks{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.wks i{font-style:normal;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.wks .ok{background:var(--good-soft);border-color:transparent;color:var(--good)}
+.wks .no{background:var(--risk-soft);border-color:transparent;color:var(--risk)}
+.mark{display:block;margin-top:7px}
+.mark .bar{height:5px}
+.mark em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:3px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin:-4px 2px 0}
+.legend>span{display:inline-flex;align-items:center;gap:5px}
+.legend .cells{display:inline-grid;grid-template-columns:12px}
+.legend .cells i{height:12px}.legend .cells .c-off{height:5px}
+.legend .cells .now{outline:0}
+small.t-risk,.act-txt small.t-risk,.t-risk{color:var(--risk)}
+small.t-warn,.act-txt small.t-warn,.t-warn{color:var(--warn)}
 </style>
 </head>
 <body>
@@ -337,7 +382,7 @@ button.act-txt{border:0;background:none;text-align:left;padding:0;display:block}
     <button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/></svg>วันนี้</button>
     <button data-tab="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h11l-2.5 4.5L17 13H6"/></svg>เป้าหมาย</button>
     <button class="fab" data-act="add" aria-label="เพิ่ม"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-6"/></svg>ทบทวน</button>
+    <button data-tab="review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-6"/></svg>แดชบอร์ด</button>
     <button data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.5 4.8 7 4.5 4 5.5v13c3-1 5.5-.7 8 1 2.5-1.7 5-2 8-1v-13c-3-1-5.5-.7-8 1zm0 0v13"/></svg>เรียนรู้</button>
     <button data-tab="try"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg>ลอง</button>
   </nav>
@@ -348,8 +393,8 @@ button.act-txt{border:0;background:none;text-align:left;padding:0;display:block}
 </div>
 <div class="pin" id="pin" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="config.js?v=20261216h"></script>
-<script src="app.js?v=20261216h"></script>
+<script src="config.js?v=20261216i"></script>
+<script src="app.js?v=20261216i"></script>
 <script>
 /* เก็บไฟล์หน้าแอปไว้ในเครื่อง (service worker): เปิดครั้งถัดไปขึ้นทันทีและเปิดได้แม้ไม่มีเน็ต ข้อมูลยังซิงก์กับ Google Sheet ตามปกติ */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
