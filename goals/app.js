@@ -41,7 +41,7 @@ const I = {
 
 /* ---------- ข้อมูลและการซิงก์ ---------- */
 const API = trim(window.GP_API_URL);
-const K = { cache: 'gp.cache.v1', out: 'gp.outbox.v1', token: 'gp.token', drafts: 'gp.drafts.v1', dismiss: 'gp.dismiss.v1' };
+const K = { cache: 'gp.cache.v1', out: 'gp.outbox.v1', token: 'gp.token', drafts: 'gp.drafts.v1', dismiss: 'gp.dismiss.v1', mode: 'gp.mode' };
 const TABLES = ['goals', 'actions', 'logs', 'wins', 'progress', 'reviews', 'learn'];
 const TABS = ['today', 'goals', 'review', 'learn'];
 const blank = () => ({ settings: {}, goals: [], actions: [], logs: [], wins: [], progress: [], reviews: [], learn: [] });
@@ -101,6 +101,13 @@ const Store = {
     try {
       const d = await api('load', {});
       this.busy = false; this.sync = 'ok'; this.lastLoad = Date.now();
+      const wasLocal = LS.get(K.mode) === 'local'; LS.set(K.mode, 'api');
+      if (wasLocal && S.goals.length && !S.settings.demo && !(d.goals || []).length) {
+        // เคยใส่ข้อมูลจริงไว้ตอนโหมดในเครื่อง และ Sheet ยังว่าง: ยกขึ้น Sheet แทนการทับด้วยค่าว่าง
+        TABLES.forEach(t => S[t].forEach(r => OUT.push({ t: t, id: r.id, row: r })));
+        Object.keys(S.settings).forEach(k => OUT.push({ t: 'settings', id: k, row: S.settings[k] }));
+        LS.set(K.out, OUT); READY = true; softRender(); this.kick(100); return;
+      }
       if (!OUT.length) {
         const n = blank(); TABLES.forEach(t => { n[t] = Array.isArray(d[t]) ? d[t] : []; }); n.settings = d.settings || {};
         S = n; IDX = null; LS.set(K.cache, S);
@@ -143,7 +150,9 @@ async function pinKey(k) {
   PIN.busy = true; drawPin();
   try {
     const r = await api(PIN.mode === 'login' ? 'login' : 'pinSetup', { pin: PIN.buf });
-    TOKEN = r.token; LS.set(K.token, TOKEN); PIN = null; drawPin(); render(); Store.load();
+    TOKEN = r.token; LS.set(K.token, TOKEN); PIN = null; drawPin();
+    if (LS.get(K.mode) === 'local') { const c = LS.get(K.cache); if (c) S = Object.assign(blank(), c); IDX = null; }
+    render(); Store.load();
   } catch (e) {
     PIN.busy = false; PIN.buf = '';
     if (PIN.mode === 'confirm') { PIN.mode = 'setup'; PIN.first = ''; }
@@ -705,7 +714,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   D = LS.get(K.drafts) || {}; TOKEN = LS.get(K.token) || ''; OUT = API ? (LS.get(K.out) || []) : [];
   const h = location.hash.slice(1); if (TABS.indexOf(h) >= 0) TAB = h;
   const c = LS.get(K.cache);
-  if (!API) { if (c) S = Object.assign(blank(), c); READY = true; return render(); }
+  if (!API) { if (c) S = Object.assign(blank(), c); LS.set(K.mode, 'local'); READY = true; return render(); }
   if (!TOKEN) { render(); return showPin(); }
   if (c) { S = Object.assign(blank(), c); READY = true; }
   render(); Store.load();
