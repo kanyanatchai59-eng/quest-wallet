@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* อัปเดตอัตโนมัติ: ถ้าบน GitHub มีรุ่นใหม่กว่าหน้าที่เครื่องจำไว้ ให้เปิดหน้ารุ่นใหม่เอง (ไม่ทำตอนมีแผ่นกรอกข้อมูลเปิดอยู่) */
-(function(){var B='20261216i';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
+(function(){var B='20261216j';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
 </script>
 <title>เป้า 2027</title>
 <meta name="description" content="วางแผนเป้าหมายเป็นรอบ 12 สัปดาห์ แตกเป็นสิ่งที่ทำรายวัน ติดตามผล ทบทวนรายสัปดาห์ และรับคำแนะนำอัตโนมัติ">
@@ -393,8 +393,8 @@ small.t-warn,.act-txt small.t-warn,.t-warn{color:var(--warn)}
 </div>
 <div class="pin" id="pin" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="config.js?v=20261216i"></script>
-<script src="app.js?v=20261216i"></script>
+<script src="config.js?v=20261216j"></script>
+<script src="app.js?v=20261216j"></script>
 <script>
 /* เก็บไฟล์หน้าแอปไว้ในเครื่อง (service worker): เปิดครั้งถัดไปขึ้นทันทีและเปิดได้แม้ไม่มีเน็ต ข้อมูลยังซิงก์กับ Google Sheet ตามปกติ */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

@@ -320,6 +320,7 @@ const cycleNext = (s, pd) => { const x = parse(s); return pd ? ymd(new Date(x.ge
 const cyclePrev = (s, pd) => { const x = parse(s); return pd ? ymd(new Date(x.getFullYear(), x.getMonth() - 1, pd)) : ymd(new Date(x.getFullYear(), x.getMonth(), 0)); };
 const yes = v => v === true || /^(true|1)$/i.test(String(v)), bySort = (a, b) => num(a.sort) - num(b.sort);
 const sumIn = (mp, s, e) => Object.keys(mp).reduce((t, d) => d >= s && d <= e ? t + mp[d] : t, 0);
+const RULE_V = 2, moneySig = () => 'r' + RULE_V + '|' + JSON.stringify(money());
 const Qw = {
   busy: false, err: '', raw: null, at: 0, ver: '',
   token() { return LS.get(K.qw) || rawLS('qw_token'); },
@@ -341,7 +342,7 @@ const Qw = {
     this.busy = true; softRender();
     try {
       // ถ้ามียอดที่คิดไว้แล้วและกติกาไม่เปลี่ยน ถามแค่ว่า Quest Wallet มีรายการใหม่ไหม (ตอบ same = ไม่ต้องดึงทั้งก้อน)
-      const inc = !!(QW && QW.ver && QW.sig === JSON.stringify(money()));
+      const inc = !!(QW && QW.ver && QW.sig === moneySig());
       let d = await this.call('bootstrap', inc ? { ver: QW.ver, __t: this.token() } : { full: true, __t: this.token() });
       if (inc && d && d.same) { this.at = QW.at = Date.now(); LS.set(K.qwc, QW); this.err = ''; this.busy = false; softRender(); if (MF && sheetOpen) { collectMoney(); drawMoney(); } return; }
       if (inc && (!d || !Array.isArray(d.Transactions))) d = await this.call('bootstrap', { full: true, __t: this.token() });
@@ -360,15 +361,15 @@ const Qw = {
   },
   derive() {
     const R = this.raw; if (!R) return;
-    const m = money(), out = { at: this.at, ver: this.ver, sig: JSON.stringify(m), cats: R.cats, wallets: R.wallets, food: {}, save: {}, bill: {} };
-    const fc = m.food && m.food.on ? (m.food.cats || []) : [], pots = (m.save || []).filter(p => p.walletId), bl = m.bill && m.bill.on ? m.bill : null, ba = bl ? num(bl.amount) : 0;
+    const m = money(), out = { at: this.at, ver: this.ver, sig: moneySig(), cats: R.cats, wallets: R.wallets, food: {}, save: {}, bill: {} };
+    const fc = m.food && m.food.on ? (m.food.cats || []) : [], pots = (m.save || []).filter(p => p.walletId && !p.manual), bl = m.bill && m.bill.on ? m.bill : null, ba = bl ? num(bl.amount) : 0;
     R.tx.forEach(x => {
       const d = x[0], ty = x[1], amt = x[2];
       if (ty === 'expense') {
         if (fc.indexOf(x[5]) >= 0) out.food[d] = (out.food[d] || 0) + amt;
         if (ba > 0 && Math.abs(amt - ba) < 1 && (!(bl.cats || []).length || bl.cats.indexOf(x[5]) >= 0)) out.bill[d] = (out.bill[d] || 0) + 1;
       }
-      pots.forEach(p => { if ((ty === 'transfer' && x[4] === p.walletId) || (ty === 'income' && x[3] === p.walletId)) { const o = out.save[p.id] || (out.save[p.id] = {}); o[d] = (o[d] || 0) + amt; } });
+      pots.forEach(p => { if (ty === 'transfer' && x[4] === p.walletId && x[3] !== p.walletId) { const o = out.save[p.id] || (out.save[p.id] = {}); o[d] = (o[d] || 0) + amt; } });
     });
     QW = out; LS.set(K.qwc, QW);
   }
@@ -387,12 +388,13 @@ function foodStat() {
 function potStats() {
   const pd = payDay(), t = TODAY(), st = money().start || '';
   return (money().save || []).filter(p => trim(p.name) && num(p.amount) > 0).map(p => {
-    const mp = (QW && QW.save && QW.save[p.id]) || {}, amt = num(p.amount);
-    const cyc = s => { const e = addDays(cycleNext(s, pd), -1), got = sumIn(mp, s, e); return { s: s, e: e, got: got, done: got >= amt }; };
+    const mp = (QW && QW.save && QW.save[p.id]) || {}, amt = num(p.amount), man = !!p.manual, mk = 'pot.' + p.id;
+    const cyc = s => { const e = addDays(cycleNext(s, pd), -1), got = man ? (markOf(mk, s) === 'yes' ? amt : 0) : sumIn(mp, s, e); return { s: s, e: e, got: got, done: got >= amt }; };
     const s0 = cycleStart(t, pd), cur = cyc(s0), hist = []; let x = s0, streak = 0;
     for (let i = 0; i < 6; i++) { if (x < cycleStart(st || x, pd)) break; hist.unshift(cyc(x)); x = cyclePrev(x, pd); }
     for (let y = cur.done ? s0 : cyclePrev(s0, pd), i = 0; i < 240 && cyc(y).done; y = cyclePrev(y, pd), i++) streak++;
-    return { p: p, amt: amt, cur: cur, hist: hist, streak: streak, total: Object.keys(mp).reduce((a, d) => d >= st ? a + mp[d] : a, 0), linked: !!p.walletId };
+    const total = man ? amt * S.marks.filter(r => r.key === mk && r.value === 'yes' && (!st || r.period >= cycleStart(st, pd))).length : Object.keys(mp).reduce((a, d) => d >= st ? a + mp[d] : a, 0);
+    return { p: p, amt: amt, cur: cur, hist: hist, streak: streak, total: total, linked: man || !!p.walletId, manual: man };
   });
 }
 /* ค่างวด: รายการจ่ายครั้งที่ k (ยอดตรงกับค่างวด) นับเป็นของงวดที่ k เรียงตามวันครบกำหนด */
@@ -413,7 +415,7 @@ function billStat() {
 }
 const markOf = (key, period) => { const r = S.marks.find(x => x.id === key + '_' + period); return r ? r.value : ''; };
 const setMark = (key, period, value) => Store.put('marks', { id: key + '_' + period, key: key, period: period, value: value, at: TODAY() });
-const qwKick = () => { if (hasMoney() && Qw.on()) Qw.refresh(!QW || QW.sig !== JSON.stringify(money())); };
+const qwKick = () => { if (hasMoney() && Qw.on()) Qw.refresh(!QW || QW.sig !== moneySig()); };
 const hasMoney = () => { const m = money(); return !!((m.food && m.food.on) || (m.bill && m.bill.on) || (m.save || []).some(p => trim(p.name) && num(p.amount) > 0)); };
 const cycleLabel = s => fmt(s) + ' – ' + fmt(addDays(cycleNext(s, payDay()), -1));
 function moneyToday() {
@@ -433,7 +435,9 @@ function moneyToday() {
   }
   if (b && b.askSelf) rows.push(`<div class="m-row"><div class="m-top"><span>${esc(b.b.name || 'ค่างวด')} งวด ${fmt(b.askSelf.due)}</span><span class="chip ${b.askSelf.onTime ? 'good' : 'warn'}">${b.askSelf.onTime ? 'จ่ายตรงเวลา' : 'จ่ายช้า'}</span></div><small>จ่ายเมื่อ ${fmt(b.askSelf.paidOn)} งวดนี้จ่ายด้วยเงินตัวเองทั้งก้อนไหม</small>
     <div class="row"><button class="btn sm" data-act="mark" data-k="bill.self" data-p="${b.askSelf.key}" data-v="yes">จ่ายเองทั้งก้อน</button><button class="btn sm" data-act="mark" data-k="bill.self" data-p="${b.askSelf.key}" data-v="no">มีคนช่วย</button></div></div>`);
-  pots.filter(x => !x.cur.done).forEach(x => rows.push(`<div class="m-row"><div class="m-top"><span>${esc(x.p.name)}</span><b class="num">${baht(x.cur.got)} / ${baht(x.amt)}</b></div><small>${x.linked ? 'รอบ ' + cycleLabel(x.cur.s) + ' ยังเก็บไม่ครบ' : 'ยังไม่ได้เลือกกระเป๋าใน Quest Wallet'}</small></div>`));
+  pots.filter(x => !x.cur.done).forEach(x => rows.push(x.manual
+    ? `<div class="m-row"><div class="m-top"><span>${esc(x.p.name)}</span><b class="num">${baht(x.amt)}</b></div><div class="row"><small>รอบ ${cycleLabel(x.cur.s)} กันเงินก้อนนี้ไว้หรือยัง</small><button class="btn sm" data-act="mark" data-k="pot.${esc(x.p.id)}" data-p="${x.cur.s}" data-v="yes">กันไว้แล้ว</button></div></div>`
+    : `<div class="m-row"><div class="m-top"><span>${esc(x.p.name)}</span><b class="num">${baht(x.cur.got)} / ${baht(x.amt)}</b></div><small>${x.linked ? 'รอบ ' + cycleLabel(x.cur.s) + ' ยังเก็บไม่ครบ' : 'ยังไม่ได้เลือกกระเป๋าใน Quest Wallet'}</small></div>`));
   if (!rows.length) rows.push('<p class="hint">รอบนี้เก็บครบแล้ว และยังไม่ถึงช่วงเตือนค่างวด</p>');
   return h + rows.join('') + `<small class="hint">จาก Quest Wallet ${QW.at ? 'เมื่อ ' + pad(new Date(QW.at).getHours()) + ':' + pad(new Date(QW.at).getMinutes()) + ' น.' : ''}${Qw.err && Qw.err !== 'auth' ? ' · อัปเดตล่าสุดไม่สำเร็จ' : ''}</small></div>`;
 }
@@ -449,7 +453,8 @@ function moneyCards() {
   potStats().forEach(x => { h += `<div class="card col"><div class="goal-h"><b>${esc(x.p.name)} ${baht(x.amt)} ต่อรอบ</b><span class="chip ${x.cur.done ? 'good' : 'plain'}">${x.cur.done ? 'รอบนี้ครบ' : 'รอบนี้ยังไม่ครบ'}</span></div>
     <div class="stats"><div><b class="num">${baht(x.total)}</b><span>สะสมตั้งแต่เริ่ม</span></div><div><b class="num">${x.streak}</b><span>รอบติดที่เก็บครบ</span></div><div><b class="num">${baht(x.cur.got)}</b><span>รอบนี้</span></div></div>
     <div class="mdots">${x.hist.map(c => `<span>${dot(c.done ? 'pass' : c.s === x.cur.s || c.s < (money().start || '') ? 'none' : 'fail', cycleLabel(c.s) + ' ' + baht(c.got))}${MON[parse(addDays(c.s, 1)).getMonth()]}</span>`).join('')}</div>
-    ${x.linked ? '' : '<small class="t-warn">ยังไม่ได้เลือกกระเป๋าใน Quest Wallet</small>'}</div>`; });
+    ${x.manual ? `<div class="row"><small class="hint">ไม่มีกระเป๋าแยกใน Quest Wallet ยืนยันเองทุกรอบ</small><button class="btn sm" data-act="mark" data-k="pot.${esc(x.p.id)}" data-p="${x.cur.s}" data-v="${x.cur.done ? '' : 'yes'}">${x.cur.done ? 'ยกเลิกของรอบนี้' : 'กันไว้แล้ว'}</button></div>`
+      : x.linked ? `<small class="hint">นับเฉพาะเงินที่โอนจากกระเป๋าอื่นเข้า “${esc(((QW.wallets || []).find(w => w.id === x.p.walletId) || {}).name || x.p.walletId)}”</small>` : '<small class="t-warn">ยังไม่ได้เลือกกระเป๋าใน Quest Wallet</small>'}</div>`; });
   if (b) { const nm = esc(b.b.name || 'ค่างวด'), recent = b.dues.filter(d => d.paidOn || d.due <= TODAY()).slice(-6), self = b.dues.filter(d => markOf('bill.self', d.key) === 'yes').length, answered = b.dues.filter(d => markOf('bill.self', d.key)).length;
     h += `<div class="card col"><div class="goal-h"><b>${nm} ${baht(b.amt)} ทุกวันที่ ${num(b.b.day)}</b>${b.next ? `<span class="chip ${b.left < 0 ? 'risk' : b.left <= (num(b.b.remind) || 0) ? 'warn' : 'plain'}">${b.left < 0 ? 'เลยกำหนด' : 'งวดถัดไป ' + fmt(b.next.due)}</span>` : ''}</div>
     <div class="stats"><div><b class="num">${b.streak}</b><span>งวดติดที่จ่ายตรงเวลา</span></div><div><b class="num">${answered ? self + '/' + answered : '–'}</b><span>งวดที่จ่ายเองทั้งก้อน</span></div><div><b class="num">${b.dues.filter(d => d.paidOn).length}</b><span>งวดที่จ่ายแล้ว</span></div></div>
@@ -478,8 +483,9 @@ function drawMoney() {
       <div class="f"><span>หมวดใน Quest Wallet ที่นับเป็นค่ากิน</span>${catBox('m-food-cat', MF.food.cats || [])}</div></div>
     ${MF.save.map((p, i) => `<div class="act-edit" data-pot="${i}"><label class="f">เงินเก็บก้อนที่ ${i + 1}<input type="text" class="mp-name" maxlength="40" value="${esc(p.name)}" placeholder="เช่น เงินฉุกเฉิน" autocomplete="off"></label>
       <div class="grid2"><label class="f">ต่อรอบเงินเดือน (บาท)<input type="number" class="mp-amt" inputmode="decimal" min="0" step="any" value="${esc(p.amount)}"></label>
-      <label class="f">กระเป๋าที่โอนเข้า<select class="mp-wallet"><option value="">${wallets.length ? 'เลือกกระเป๋า' : 'เชื่อม Quest Wallet ก่อน'}</option>${wallets.map(w => `<option value="${esc(w.id)}"${w.id === p.walletId ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label></div>
+      <label class="f">กระเป๋าที่โอนเข้า<select class="mp-wallet"><option value="">${wallets.length ? 'เลือกกระเป๋า' : 'เชื่อม Quest Wallet ก่อน'}</option><option value="-"${p.manual ? ' selected' : ''}>ไม่มีกระเป๋าแยก ติ๊กเองทุกรอบ</option>${wallets.map(w => `<option value="${esc(w.id)}"${!p.manual && w.id === p.walletId ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label></div>
       ${MF.save.length > 1 ? `<button type="button" class="btn sm ghost danger" data-act="mpdel" data-i="${i}">ลบก้อนนี้</button>` : ''}</div>`).join('')}
+    <p class="hint">เงินเก็บนับเฉพาะเงินที่โอนจากกระเป๋าอื่นเข้ากระเป๋าที่เลือก รายรับและการโอนภายในกระเป๋าเดียวกันไม่นับ ถ้าเงินก้อนนั้นอยู่ในบัญชีเดียวกับเงินเดือน ให้เลือก “ไม่มีกระเป๋าแยก ติ๊กเองทุกรอบ”</p>
     <button type="button" class="btn sm" data-act="mpadd">เพิ่มเงินเก็บอีกก้อน</button>
     <div class="act-edit"><label class="check"><input type="checkbox" id="m-bill-on" ${MF.bill.on ? 'checked' : ''}>ค่างวดที่ต้องจ่ายทุกเดือน</label>
       <label class="f">ชื่อ<input type="text" id="m-bill-name" maxlength="40" value="${esc(MF.bill.name)}" placeholder="เช่น ค่างวดรถ" autocomplete="off"></label>
@@ -496,7 +502,7 @@ function collectMoney() {
   const vals = n => Array.from(document.querySelectorAll('input[name="' + n + '"]:checked')).map(e => e.value), has = n => !!document.querySelector('input[name="' + n + '"]');
   MF.payDay = num($('#m-pay').value); MF.start = $('#m-start').value || MF.start;
   MF.food.on = $('#m-food-on').checked; MF.food.limit = $('#m-food-limit').value; if (has('m-food-cat')) MF.food.cats = vals('m-food-cat');
-  document.querySelectorAll('[data-pot]').forEach(el => { const p = MF.save[+el.dataset.pot]; if (!p) return; p.name = $('.mp-name', el).value; p.amount = $('.mp-amt', el).value; const w = $('.mp-wallet', el); if (w.options.length > 1 || !p.walletId) p.walletId = w.value; });
+  document.querySelectorAll('[data-pot]').forEach(el => { const p = MF.save[+el.dataset.pot]; if (!p) return; p.name = $('.mp-name', el).value; p.amount = $('.mp-amt', el).value; const w = $('.mp-wallet', el); p.manual = w.value === '-'; if (p.manual) p.walletId = ''; else if (w.options.length > 2 || !p.walletId) p.walletId = w.value; });
   MF.bill.on = $('#m-bill-on').checked; MF.bill.name = $('#m-bill-name').value; MF.bill.amount = $('#m-bill-amt').value; MF.bill.day = $('#m-bill-day').value; MF.bill.remind = $('#m-bill-remind').value; if (has('m-bill-cat')) MF.bill.cats = vals('m-bill-cat');
 }
 
@@ -1368,7 +1374,7 @@ const FORM = {
     collectMoney();
     const m = { payDay: clamp(num(MF.payDay), 0, 28), start: MF.start || TODAY(),
       food: { on: !!MF.food.on, limit: num(MF.food.limit), cats: MF.food.cats || [] },
-      save: MF.save.filter(p => trim(p.name) && num(p.amount) > 0).map(p => ({ id: p.id || uid('p'), name: trim(p.name), amount: num(p.amount), walletId: p.walletId || '' })),
+      save: MF.save.filter(p => trim(p.name) && num(p.amount) > 0).map(p => Object.assign({ id: p.id || uid('p'), name: trim(p.name), amount: num(p.amount), walletId: p.manual ? '' : p.walletId || '' }, p.manual ? { manual: true } : {})),
       bill: { on: !!MF.bill.on, name: trim(MF.bill.name), amount: num(MF.bill.amount), day: clamp(Math.round(num(MF.bill.day)) || 1, 1, 31), remind: clamp(Math.round(num(MF.bill.remind)), 0, 15), cats: MF.bill.cats || [] } };
     if (m.food.on && !(m.food.limit > 0)) return toast('ใส่งบค่ากินต่อวันก่อน');
     if (m.bill.on && !(m.bill.amount > 0)) return toast('ใส่ยอดค่างวดก่อน');
