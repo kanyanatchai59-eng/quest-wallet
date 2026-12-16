@@ -51,13 +51,24 @@ const I = {
 };
 
 /* ---------- ข้อมูลและการซิงก์ ---------- */
-const API = trim(window.GP_API_URL), QW_URL = trim(window.GP_QW_URL || window.QW_API_URL);
-const K = { cache: 'gp.cache.v1', out: 'gp.outbox.v1', token: 'gp.token', drafts: 'gp.drafts.v1', dismiss: 'gp.dismiss.v1', mode: 'gp.mode', timer: 'gp.timer', srv: 'gp.srv', qw: 'gp.qw.token', qwc: 'gp.qw.cache.v1' };
+const K = { cache: 'gp.cache.v1', out: 'gp.outbox.v1', token: 'gp.token', drafts: 'gp.drafts.v1', dismiss: 'gp.dismiss.v1', mode: 'gp.mode', timer: 'gp.timer', srv: 'gp.srv', ver: 'gp.ver', full: 'gp.full', qw: 'gp.qw.token', qwc: 'gp.qw.cache.v1', qwu: 'gp.qw.url' };
+const API = trim(window.GP_API_URL);
+let QW_URL = trim(window.GP_QW_URL || window.QW_API_URL || LS.get(K.qwu));
+/* ที่อยู่ API ของ Quest Wallet อ่านจากไฟล์ config ของ Quest Wallet เอง แบบไม่บล็อกการเปิดแอป แล้วจำไว้ในเครื่อง (ตรวจซ้ำวันละครั้ง) */
+async function qwFind() {
+  const seen = LS.get(K.qwu + '.at') || 0;
+  if (QW_URL && Date.now() - seen < 864e5) return;
+  try {
+    const t = await fetch('../config.js?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : ''), m = /QW_API_URL\s*=\s*['"]([^'"]+)['"]/.exec(t);
+    if (m && /^https:\/\/script\.google\.com\/macros\/|^http:\/\/localhost:/.test(m[1])) { QW_URL = m[1]; LS.set(K.qwu, QW_URL); LS.set(K.qwu + '.at', Date.now()); }
+  } catch (e) { /* ออฟไลน์: ใช้ค่าที่จำไว้ */ }
+}
 const TABLES = ['goals', 'actions', 'logs', 'wins', 'progress', 'reviews', 'learn', 'milestones', 'bucket', 'tries', 'marks'];
 const TABS = ['today', 'goals', 'review', 'learn', 'try'];
 const NEED = 2;   // รุ่นโครงสร้างข้อมูลที่ฝั่ง Google Sheet ต้องรองรับ ถ้าฝั่งนั้นเก่ากว่า แอปจะพักการส่งไว้ในเครื่อง ไม่ส่งไปให้หาย
 const blank = () => { const o = { settings: {} }; TABLES.forEach(t => { o[t] = []; }); return o; };
-let S = blank(), OUT = [], IDX = null, TOKEN = '', READY = false, D = {}, SRV = 0, TM = null, LG = null, MF = null, TRY = null, QW = null;
+let S = blank(), OUT = [], IDX = null, TOKEN = '', READY = false, D = {}, SRV = 0, VER = '', TM = null, LG = null, MF = null, TRY = null, QW = null;
+const setVer = v => { VER = v || ''; LS.set(K.ver, VER); };   // เลขรุ่นข้อมูลบน Sheet ที่ตรงกับข้อมูลในเครื่อง: ถ้ายังตรง เปิดแอปครั้งหน้าไม่ต้องโหลดใหม่
 let TAB = 'today', lastTab = '', sheetOpen = false, renderPending = false;
 let SHOW_RECS = false, RV_WS = null, RV_EDIT = null, W = null, PIN = null;
 
@@ -77,7 +88,7 @@ async function api(a, p) {
 }
 
 const Store = {
-  sync: API ? 'ok' : 'local', busy: false, held: false, lastLoad: 0, timer: null,
+  sync: API ? 'ok' : 'local', busy: false, held: false, fresh: false, lastLoad: 0, timer: null,
   put(t, row) { const a = S[t], i = a.findIndex(r => r.id === row.id); if (i < 0) a.push(row); else a[i] = row; this._op({ t: t, id: row.id, row: row }); },
   del(t, id) { S[t] = S[t].filter(r => r.id !== id); this._op({ t: t, id: id, del: 1 }); },
   settings(patch) { Object.assign(S.settings, patch); Object.keys(patch).forEach(k => this._op({ t: 'settings', id: k, row: patch[k] })); },
@@ -97,8 +108,9 @@ const Store = {
       if (SRV < NEED) { const st = await api('status', {}); SRV = num(st.schema) || 1; LS.set(K.srv, SRV); }
       if (SRV < NEED) { this.busy = false; this.held = true; softRender(); return false; }
       this.held = false;
-      await api('save', { ops: batch });
+      const r = await api('save', { ops: batch });
       OUT = OUT.filter(o => batch.indexOf(o) < 0); LS.set(K.out, OUT);
+      if (r && r.ver && r.prev === VER) setVer(r.ver);      // ไม่มีเครื่องอื่นเขียนคั่น: ข้อมูลในเครื่องตรงกับ Sheet รุ่นใหม่
       this.sync = 'ok'; this.busy = false; renderSync();
       if (OUT.length) this.kick(100);
       return !OUT.length;
@@ -113,10 +125,14 @@ const Store = {
     if (!API || !TOKEN || this.busy) return;
     if (OUT.length && !(await this.flush()) && !this.held) { READY = true; softRender(); return; }
     this.busy = true; renderSync();
+    const lastFull = num(LS.get(K.full)), fresh = this.fresh || (lastFull > 0 && Date.now() - lastFull > 24 * 36e5); this.fresh = false;
     try {
-      const d = await api('load', {});
+      // ส่งเลขรุ่นที่มีไป ถ้า Sheet ไม่เปลี่ยน เซิร์ฟเวอร์ตอบ same ทันที / fresh = อ่านชีตจริงทุกแท็บ (กดซิงก์เอง หรือครบ 24 ชั่วโมง)
+      const d = await api('load', fresh ? { fresh: 1 } : VER && LS.get(K.mode) === 'api' ? { ver: VER } : {});
       this.busy = false; this.sync = 'ok'; this.lastLoad = Date.now();
       SRV = num(d.schema) || 1; LS.set(K.srv, SRV); if (SRV >= NEED) this.held = false;
+      if (d.same) { READY = true; softRender(); if (OUT.length) this.kick(100); qwKick(); return; }
+      if (fresh || !lastFull) LS.set(K.full, Date.now());
       const firstApi = LS.get(K.mode) !== 'api'; LS.set(K.mode, 'api');
       if (firstApi && S.goals.length && !S.settings.demo) {
         // เครื่องนี้เคยใส่ข้อมูลไว้ก่อนเชื่อม Sheet: ยกเฉพาะแถวที่ Sheet ยังไม่มีขึ้นไป แล้วรวมกับของบน Sheet (ไม่ทับกัน)
@@ -134,7 +150,7 @@ const Store = {
       }
       if (!OUT.length) {
         const n = blank(); TABLES.forEach(t => { n[t] = Array.isArray(d[t]) ? d[t] : []; }); n.settings = d.settings || {};
-        S = n; IDX = null; LS.set(K.cache, S);
+        S = n; IDX = null; LS.set(K.cache, S); setVer(d.ver);
       } else this.kick(100);
       READY = true; softRender(); qwKick();
     } catch (e) {
@@ -305,7 +321,7 @@ const cyclePrev = (s, pd) => { const x = parse(s); return pd ? ymd(new Date(x.ge
 const yes = v => v === true || /^(true|1)$/i.test(String(v)), bySort = (a, b) => num(a.sort) - num(b.sort);
 const sumIn = (mp, s, e) => Object.keys(mp).reduce((t, d) => d >= s && d <= e ? t + mp[d] : t, 0);
 const Qw = {
-  busy: false, err: '', raw: null, at: 0,
+  busy: false, err: '', raw: null, at: 0, ver: '',
   token() { return LS.get(K.qw) || rawLS('qw_token'); },
   on() { return !!QW_URL && !!this.token(); },
   ready() { return this.on() && this.err !== 'auth'; },
@@ -318,14 +334,19 @@ const Qw = {
     return o && o.__env === 1 ? o.out : o;
   },
   async login(pin) { const r = await this.call('login', { pin: pin }); if (!r || !r.token) throw new Error('เข้า Quest Wallet ไม่สำเร็จ'); LS.set(K.qw, r.token); this.err = ''; },
-  unlink() { LS.del(K.qw); LS.del(K.qwc); QW = null; this.raw = null; this.err = ''; },
+  unlink() { LS.del(K.qw); LS.del(K.qwc); QW = null; this.raw = null; this.err = ''; this.at = 0; this.ver = ''; },
   async refresh(force) {
     if (!this.on() || this.busy) return;
-    if (!force && this.raw && Date.now() - this.at < 5 * 60e3) return;
+    if (!force && this.at && Date.now() - this.at < 5 * 60e3) return;
     this.busy = true; softRender();
     try {
-      const d = await this.call('bootstrap', { full: true, __t: this.token() });
+      // ถ้ามียอดที่คิดไว้แล้วและกติกาไม่เปลี่ยน ถามแค่ว่า Quest Wallet มีรายการใหม่ไหม (ตอบ same = ไม่ต้องดึงทั้งก้อน)
+      const inc = !!(QW && QW.ver && QW.sig === JSON.stringify(money()));
+      let d = await this.call('bootstrap', inc ? { ver: QW.ver, __t: this.token() } : { full: true, __t: this.token() });
+      if (inc && d && d.same) { this.at = QW.at = Date.now(); LS.set(K.qwc, QW); this.err = ''; this.busy = false; softRender(); if (MF && sheetOpen) { collectMoney(); drawMoney(); } return; }
+      if (inc && (!d || !Array.isArray(d.Transactions))) d = await this.call('bootstrap', { full: true, __t: this.token() });
       if (!d || !Array.isArray(d.Transactions)) throw new Error('อ่านข้อมูล Quest Wallet ไม่ได้');
+      this.ver = d.ver == null ? '' : d.ver;
       this.raw = {
         tx: d.Transactions.map(x => [String(x.date || '').slice(0, 10), String(x.type || ''), num(x.amount), String(x.walletId || ''), String(x.toWalletId || ''), String(x.categoryId || '')]).filter(x => /^\d{4}-\d\d-\d\d$/.test(x[0])),
         cats: (d.Categories || []).filter(c => c && c.id && String(c.kind || c.type || 'expense') !== 'income' && !yes(c.archived)).sort(bySort).map(c => ({ id: String(c.id), name: String(c.name || c.id), group: String(c.group || '') })),
@@ -339,7 +360,7 @@ const Qw = {
   },
   derive() {
     const R = this.raw; if (!R) return;
-    const m = money(), out = { at: this.at, sig: JSON.stringify(m), cats: R.cats, wallets: R.wallets, food: {}, save: {}, bill: {} };
+    const m = money(), out = { at: this.at, ver: this.ver, sig: JSON.stringify(m), cats: R.cats, wallets: R.wallets, food: {}, save: {}, bill: {} };
     const fc = m.food && m.food.on ? (m.food.cats || []) : [], pots = (m.save || []).filter(p => p.walletId), bl = m.bill && m.bill.on ? m.bill : null, ba = bl ? num(bl.amount) : 0;
     R.tx.forEach(x => {
       const d = x[0], ty = x[1], amt = x[2];
@@ -1123,7 +1144,7 @@ const addWin = (text, goalId) => Store.put('wins', { id: uid('w'), date: TODAY()
 /* ---------- การกดและฟอร์ม ---------- */
 const ACT = {
   close() { closeSheet(); },
-  sync() { if (hasMoney()) Qw.refresh(true); if (!API) return toast('โหมดในเครื่อง ยังไม่ได้เชื่อม Google Sheet'); toast('กำลังซิงก์…'); Store.load(); },
+  sync() { if (hasMoney()) Qw.refresh(true); if (!API) return toast('โหมดในเครื่อง ยังไม่ได้เชื่อม Google Sheet'); toast('กำลังซิงก์…'); Store.fresh = true; Store.load(); },
   settings() { openSheet(settingsHTML()); },
   add() { openSheet(addHTML()); },
   go(d) { if (sheetOpen) hideSheet(); go(d.to); },
@@ -1215,7 +1236,7 @@ const ACT = {
   savecfg() { Store.settings({ identity: trim($('#s-identity').value), seasonStart: $('#s-start').value ? monday($('#s-start').value) : cfg().seasonStart, maxActive: num($('#s-max').value) || 3 }); closeSheet(); toast('บันทึกตั้งค่าแล้ว'); },
   newseason() { Store.settings({ seasonStart: monday(TODAY()) }); if (sheetOpen) closeSheet(); else render(); toast('เริ่มซีซันใหม่แล้ว เลือกเรื่องที่จะโฟกัส 12 สัปดาห์นี้'); },
   exportjson() { copy(JSON.stringify(S)); },
-  logout() { api('logout', {}).catch(() => {}); TOKEN = ''; LS.del(K.token); LS.del(K.cache); LS.del(K.out); LS.del(K.timer); TM = null; Qw.unlink(); S = blank(); OUT = []; IDX = null; READY = false; hideSheet(); render(); showPin(); },
+  logout() { api('logout', {}).catch(() => {}); TOKEN = ''; LS.del(K.token); LS.del(K.cache); LS.del(K.out); LS.del(K.timer); LS.del(K.full); setVer(''); TM = null; Qw.unlink(); S = blank(); OUT = []; IDX = null; READY = false; hideSheet(); render(); showPin(); },
   pinkey(d) { pinKey(d.k); },
   pinretry() { showPin(); }
 };
@@ -1283,12 +1304,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- เริ่มทำงาน ---------- */
 (function boot() {
   D = LS.get(K.drafts) || {}; TOKEN = LS.get(K.token) || ''; OUT = API ? (LS.get(K.out) || []) : [];
-  TM = LS.get(K.timer) || null; SRV = num(LS.get(K.srv)); QW = LS.get(K.qwc) || null;
+  TM = LS.get(K.timer) || null; SRV = num(LS.get(K.srv)); QW = LS.get(K.qwc) || null; VER = LS.get(K.ver) || '';
+  qwFind().then(() => { if (READY) qwKick(); });
   const h = location.hash.slice(1); if (TABS.indexOf(h) >= 0) TAB = h;
   const c = LS.get(K.cache);
   if (!API) { if (c) S = Object.assign(blank(), c); LS.set(K.mode, 'local'); READY = true; render(); return qwKick(); }
   if (!TOKEN) { render(); return showPin(); }
-  if (c) { S = Object.assign(blank(), c); READY = true; }
+  if (c) { S = Object.assign(blank(), c); READY = true; } else VER = '';
   render(); Store.load();
 })();
 })();

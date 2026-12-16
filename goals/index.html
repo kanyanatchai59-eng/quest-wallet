@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* อัปเดตอัตโนมัติ: ถ้าบน GitHub มีรุ่นใหม่กว่าหน้าที่เครื่องจำไว้ ให้เปิดหน้ารุ่นใหม่เอง (ไม่ทำตอนมีแผ่นกรอกข้อมูลเปิดอยู่) */
-(function(){var B='20261216f';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
+(function(){var B='20261216g';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
 </script>
 <title>ก้าว 12</title>
 <meta name="description" content="วางแผนเป้าหมายเป็นรอบ 12 สัปดาห์ แตกเป็นสิ่งที่ทำรายวัน ติดตามผล ทบทวนรายสัปดาห์ และรับคำแนะนำอัตโนมัติ">
@@ -15,9 +15,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ก้าว 12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232A3CA6'/%3E%3Cpath d='M12 44h6V30h-6zm11 0h6V20h-6zm11 0h6V34h-6zm11 0h6V26h-6z' fill='%23fff'/%3E%3Cpath d='M10 16h44' stroke='%23E0A100' stroke-width='4' stroke-dasharray='5 4'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Bai+Jamjuree:wght@600;700&display=swap" rel="stylesheet">
+<!-- ฟอนต์โหลดแบบไม่บล็อกการแสดงผล: หน้าขึ้นด้วยฟอนต์ของเครื่องก่อน แล้วสลับเมื่อฟอนต์มาถึง -->
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Bai+Jamjuree:wght@600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   /* แอปหน้าจอเดียว: หัวเป็นไม้บรรทัด 12 สัปดาห์ เนื้อหาเลื่อน แท็บล่าง ลวดลายหลักคือขีดไม้บรรทัด (สัปดาห์ เส้น 85% ขีดเป้าเดิม) สีครามกับขีดสีขมิ้น */
@@ -346,8 +348,11 @@ button.act-txt{border:0;background:none;text-align:left;padding:0;display:block}
 </div>
 <div class="pin" id="pin" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="../config.js?v=20261216f"></script><!-- ที่อยู่ API ของ Quest Wallet (อ่านอย่างเดียว สำหรับกติกาเงิน) -->
-<script src="config.js?v=20261216f"></script>
-<script src="app.js?v=20261216f"></script>
+<script src="config.js?v=20261216g"></script>
+<script src="app.js?v=20261216g"></script>
+<script>
+/* เก็บไฟล์หน้าแอปไว้ในเครื่อง (service worker): เปิดครั้งถัดไปขึ้นทันทีและเปิดได้แม้ไม่มีเน็ต ข้อมูลยังซิงก์กับ Google Sheet ตามปกติ */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+</script>
 </body>
 </html>
