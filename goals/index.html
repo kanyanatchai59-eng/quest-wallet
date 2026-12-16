@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* อัปเดตอัตโนมัติ: ถ้าบน GitHub มีรุ่นใหม่กว่าหน้าที่เครื่องจำไว้ ให้เปิดหน้ารุ่นใหม่เอง (ไม่ทำตอนมีแผ่นกรอกข้อมูลเปิดอยู่) */
-(function(){var B='20261216g';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
+(function(){var B='20261216h';function chk(){var s=document.getElementById('sheet');if(s&&!s.hidden)return;try{fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){v=(v||'').trim();if(!/^[0-9a-z]{6,12}$/.test(v)||v===B)return;var k='gp.upd.'+v;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}location.replace(location.pathname+'?v='+v+location.hash)}).catch(function(){})}catch(e){}}chk();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')chk()})})();
 </script>
-<title>ก้าว 12</title>
+<title>เป้า 2027</title>
 <meta name="description" content="วางแผนเป้าหมายเป็นรอบ 12 สัปดาห์ แตกเป็นสิ่งที่ทำรายวัน ติดตามผล ทบทวนรายสัปดาห์ และรับคำแนะนำอัตโนมัติ">
 <meta name="theme-color" content="#F1F2F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0E1124" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ก้าว 12">
+<meta name="apple-mobile-web-app-title" content="เป้า 2027">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232A3CA6'/%3E%3Cpath d='M12 44h6V30h-6zm11 0h6V20h-6zm11 0h6V34h-6zm11 0h6V26h-6z' fill='%23fff'/%3E%3Cpath d='M10 16h44' stroke='%23E0A100' stroke-width='4' stroke-dasharray='5 4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -325,7 +325,7 @@ button.act-txt{border:0;background:none;text-align:left;padding:0;display:block}
 <div id="app">
   <header class="top">
     <div class="top-row">
-      <h1>ก้าว <b>12</b></h1>
+      <h1>เป้า <b>2027</b></h1>
       <button class="sync" id="sync" data-act="sync" aria-label="ซิงก์ข้อมูลกับ Google Sheet"></button>
       <button class="icon-btn" data-act="settings" aria-label="ตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></button>
     </div>
@@ -348,8 +348,8 @@ button.act-txt{border:0;background:none;text-align:left;padding:0;display:block}
 </div>
 <div class="pin" id="pin" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="config.js?v=20261216g"></script>
-<script src="app.js?v=20261216g"></script>
+<script src="config.js?v=20261216h"></script>
+<script src="app.js?v=20261216h"></script>
 <script>
 /* เก็บไฟล์หน้าแอปไว้ในเครื่อง (service worker): เปิดครั้งถัดไปขึ้นทันทีและเปิดได้แม้ไม่มีเน็ต ข้อมูลยังซิงก์กับ Google Sheet ตามปกติ */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

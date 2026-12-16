@@ -1,4 +1,4 @@
-/* ก้าว 12 — แอปวางแผนเป้าหมายรอบ 12 สัปดาห์
+/* เป้า 2027 — แอปวางแผนเป้าหมายรอบ 12 สัปดาห์
    หน้าแอปอยู่บน GitHub Pages ข้อมูลอยู่ใน Google Sheet ผ่าน Apps Script (config.js)
    ถ้า config.js ยังไม่มีลิงก์ API แอปจะทำงานโหมดในเครื่อง (localStorage)
    กติกาเงินอ่านรายการจาก Quest Wallet (../config.js) แบบอ่านอย่างเดียว แล้วคำนวณในเครื่อง */
@@ -173,7 +173,7 @@ function drawPin() {
   const el = $('#pin'); if (!PIN) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false;
   const title = { login: 'ใส่ PIN 6 หลัก', setup: 'ตั้ง PIN 6 หลักสำหรับแอปนี้', confirm: 'ใส่ PIN เดิมอีกครั้งเพื่อยืนยัน', qw: 'ใส่ PIN ของ Quest Wallet (คนละชุดกับแอปนี้ได้)' }[PIN.mode];
-  el.innerHTML = `<div class="pinbox"><h2 class="num">${PIN.mode === 'qw' ? 'Quest <b>Wallet</b>' : 'ก้าว <b>12</b>'}</h2><p>${PIN.busy && !PIN.buf ? 'กำลังเชื่อมต่อ…' : title}</p>
+  el.innerHTML = `<div class="pinbox"><h2 class="num">${PIN.mode === 'qw' ? 'Quest <b>Wallet</b>' : 'เป้า <b>2027</b>'}</h2><p>${PIN.busy && !PIN.buf ? 'กำลังเชื่อมต่อ…' : title}</p>
     <div class="pindots" aria-label="ใส่แล้ว ${PIN.buf.length} จาก 6 หลัก">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i < PIN.buf.length ? 'on' : ''}"></i>`).join('')}</div>
     <p class="pinmsg" role="status">${esc(PIN.msg)}</p>
     <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, 'del'].map(k => k === '' ? '<span></span>' : `<button data-act="pinkey" data-k="${k}" ${PIN.busy || PIN.err ? 'disabled' : ''} aria-label="${k === 'del' ? 'ลบ' : k}">${k === 'del' ? I.back : k}</button>`).join('')}</div>
